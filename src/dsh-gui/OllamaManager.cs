@@ -45,12 +45,20 @@ class OllamaManager : IDisposable
         hc.DefaultRequestHeaders.UserAgent.ParseAdd("dsh-gui");
         var json = await hc.GetStringAsync("https://api.github.com/repos/ollama/ollama/releases/latest");
         using var doc = JsonDocument.Parse(json);
-        foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
+        // 按运行时架构优先选资产：arm64 用 arm64 版，找不到则回退 amd64（x64 模拟）。
+        var isArm64 = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture
+            == System.Runtime.InteropServices.Architecture.Arm64;
+        var preferred = isArm64 ? "ollama-windows-arm64.zip" : "ollama-windows-amd64.zip";
+        var fallback = isArm64 ? "ollama-windows-amd64.zip" : "ollama-windows-arm64.zip";
+        foreach (var asset in new[] { preferred, fallback })
         {
-            if (a.GetProperty("name").GetString() == "ollama-windows-amd64.zip")
-                return a.GetProperty("browser_download_url").GetString();
+            foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
+            {
+                if (a.GetProperty("name").GetString() == asset)
+                    return a.GetProperty("browser_download_url").GetString();
+            }
         }
-        throw new Exception("找不到 ollama-windows-amd64.zip 下载地址");
+        throw new Exception("找不到 Ollama 便携版下载地址（amd64/arm64）");
     }
 
     public void ExtractOllama(string zipPath)
