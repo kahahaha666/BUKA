@@ -24,9 +24,10 @@
     <PackageReference Include="UglyToad.PdfPig" Version="1.7.0-custom-5" />
   </ItemGroup>
   <ItemGroup>
-    <!-- 前端三件套发布到输出根目录（与 exe 同目录），免去手工复制。 -->
+    <!-- 前端四件套发布到输出根目录（与 exe 同目录），免去手工复制。 -->
     <Content Include="ui\index.html" Link="index.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ui\styles.css" Link="styles.css" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ui\app.js" Link="app.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ui\app-settings.js" Link="app-settings.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

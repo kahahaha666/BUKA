@@ -221,6 +221,14 @@
               <input type="text" id="ollamaPullName" placeholder="模型名，如 qwen2.5:7b / llama3.2-vision:11b">
               <button class="bg-btn" id="ollamaPull">下载模型</button>
             </div>
+            <div class="sec-label">魔搭（ModelScope）下载 GGUF</div>
+            <div class="setting-row glass"><div class="k">模型路径（org/model）</div><input type="text" id="msModelId" placeholder="如 Qwen/Qwen2.5-VL-7B-Instruct-GGUF"></div>
+            <div class="setting-row glass"><div class="k">GGUF 文件名</div><input type="text" id="msFileName" placeholder="如 qwen2.5-vl-7b-instruct-q4_k_m.gguf"></div>
+            <div class="setting-row glass"><div class="k">导入后模型名（可选）</div><input type="text" id="msName" placeholder="留空则用文件名"></div>
+            <div class="bg-row glass">
+              <button class="bg-btn" id="msDownload">下载并导入</button>
+              <span class="v" id="msProg" style="flex:1 1 100%;white-space:normal;text-align:left">下载完成后自动 ollama create 导入</span>
+            </div>
           </div>
           <div class="set-panel" data-panel="search">
             <div class="sec-label">搜索引擎</div>
@@ -359,5 +367,6 @@
 </div>
 <div class="toast" id="toast"></div>
 <script src="app.js"></script>
+<script src="app-settings.js"></script>
 </body>
 </html>

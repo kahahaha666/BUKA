@@ -36,6 +36,8 @@ class OllamaManager : IDisposable
     public bool Installed => File.Exists(_binPath);
     public bool Running => _proc != null && !_proc.HasExited;
     public string ZipPath => Path.Combine(_root, "ollama.zip");
+    /// <summary>魔搭下载的 GGUF 文件暂存目录（导入 Ollama 前放这里）。</summary>
+    public string GgufDir => Path.Combine(_root, "gguf");
 
     public async Task<string> GetDownloadUrlAsync()
     {
@@ -226,6 +228,41 @@ class OllamaManager : IDisposable
             return result.ToArray();
         }
         throw new Exception("embedding 响应为空");
+    }
+
+    /// <summary>把本地 GGUF 文件通过 Modelfile 导入内置 Ollama（ollama create）。</summary>
+    public async Task CreateFromGgufAsync(string ggufPath, string name)
+    {
+        if (!Running) await StartAsync();
+        var modelfile = Path.Combine(_root, "Modelfile-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".txt");
+        await File.WriteAllTextAsync(modelfile, "FROM \"" + ggufPath.Replace("\\", "/") + "\"\n", Encoding.UTF8);
+        var psi = new ProcessStartInfo
+        {
+            FileName = _binPath,
+            Arguments = "create \"" + name + "\" -f \"" + modelfile + "\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        psi.Environment["OLLAMA_HOST"] = "127.0.0.1:" + PORT;
+        psi.Environment["OLLAMA_MODELS"] = _modelsDir;
+        try
+        {
+            using var proc = Process.Start(psi);
+            var stderr = await proc.StandardError.ReadToEndAsync();
+            _ = await proc.StandardOutput.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+            try { File.Delete(modelfile); } catch { }
+            if (proc.ExitCode != 0)
+                throw new Exception("ollama create 失败：" + (stderr.Trim().Length > 0 ? stderr.Trim() : "退出码 " + proc.ExitCode));
+            Log.Info("GGUF 已导入 Ollama: " + name);
+        }
+        catch
+        {
+            try { File.Delete(modelfile); } catch { }
+            throw;
+        }
     }
 
     public void Dispose()
