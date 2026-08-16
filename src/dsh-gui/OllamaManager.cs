@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace DshGui;
+
+/// <summary>
+/// Bundled, isolated Ollama: downloads a portable Ollama into the app's own
+/// data directory, runs it on a non-default port with its own models dir, so it
+/// never touches a user's existing Ollama (default 11434 / ~/.ollama).
+/// The download goes through the shared DownloadManager (mirrors + resume).
+/// </summary>
+class OllamaManager : IDisposable
+{
+    const int PORT = 11435;
+    readonly string _root;
+    readonly string _binPath;
+    readonly string _modelsDir;
+    Process _proc;
+    HttpClient _http;
+    string _baseUrl = "http://127.0.0.1:" + PORT;
+
+    public OllamaManager(string root)
+    {
+        _root = root;
+        _binPath = Path.Combine(root, "ollama", "ollama.exe");
+        _modelsDir = Path.Combine(root, "ollama-models");
+    }
+
+    public bool Installed => File.Exists(_binPath);
+    public bool Running => _proc != null && !_proc.HasExited;
+    public string ZipPath => Path.Combine(_root, "ollama.zip");
+
+    public async Task<string> GetDownloadUrlAsync()
+    {
+        using var hc = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        hc.DefaultRequestHeaders.UserAgent.ParseAdd("dsh-gui");
+        var json = await hc.GetStringAsync("https://api.github.com/repos/ollama/ollama/releases/latest");
+        using var doc = JsonDocument.Parse(json);
+        foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
+        {
+            if (a.GetProperty("name").GetString() == "ollama-windows-amd64.zip")
+                return a.GetProperty("browser_download_url").GetString();
+        }
+        throw new Exception("找不到 ollama-windows-amd64.zip 下载地址");
+    }
+
+    /// <summary>Domestic (China) mirrors for a GitHub-hosted file: original + gh-proxy variants.</summary>
+    public static string[] BuildGithubMirrors(string githubUrl)
+    {
+        return new[]
+        {
+            githubUrl,
+            "https://ghfast.top/" + githubUrl,
+            "https://gh-proxy.com/" + githubUrl,
+            "https://ghproxy.net/" + githubUrl,
+            "https://mirror.ghproxy.com/" + githubUrl,
+        };
+    }
+
+    public void ExtractOllama(string zipPath)
+    {
+        var tmp = Path.Combine(_root, "ollama-tmp");
+        if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        ZipFile.ExtractToDirectory(zipPath, tmp);
+        var target = Path.Combine(_root, "ollama");
+        if (Directory.Exists(target)) Directory.Delete(target, true);
+        Directory.Move(tmp, target);
+        if (File.Exists(zipPath)) File.Delete(zipPath);
+    }
+
+    public async Task StartAsync()
+    {
+        if (Running) return;
+        if (!Installed) throw new Exception("内置 Ollama 尚未安装，请先点「安装内置 Ollama」");
+        var psi = new ProcessStartInfo
+        {
+            FileName = _binPath,
+            Arguments = "serve",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        psi.Environment["OLLAMA_HOST"] = "127.0.0.1:" + PORT;
+        psi.Environment["OLLAMA_MODELS"] = _modelsDir;
+        psi.Environment["OLLAMA_ORIGINS"] = "*";
+        psi.Environment["OLLAMA_KEEP_ALIVE"] = "5m";
+        _proc = Process.Start(psi);
+        _http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+        Log.Info("启动内置 Ollama, port=" + PORT);
+
+        for (int i = 0; i < 240; i++)
+        {
+            if (_proc.HasExited)
+            {
+                Log.Error("Ollama 启动失败（退出码 " + _proc.ExitCode + "）");
+                throw new Exception("Ollama 启动失败（退出码 " + _proc.ExitCode + "）");
+            }
+            try
+            {
+                var r = await _http.GetAsync(_baseUrl + "/api/version");
+                if (r.IsSuccessStatusCode)
+                {
+                    Log.Info("Ollama 已就绪");
+                    return;
+                }
+            }
+            catch { }
+            await Task.Delay(250);
+        }
+        Log.Error("Ollama 启动超时");
+        throw new Exception("Ollama 启动超时");
+    }
+
+    public async Task<string> ListModelsAsync()
+    {
+        if (!Running) return "[]";   // do NOT auto-start here; the user starts it explicitly
+        try { return await _http.GetStringAsync(_baseUrl + "/api/tags"); }
+        catch { return "[]"; }
+    }
+
+    public async Task PullAsync(string name, Func<string, Task> onLine)
+    {
+        if (!Running) await StartAsync();
+        var body = JsonSerializer.Serialize(new { name, stream = true });
+        using var req = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/pull")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+        using var stream = await resp.Content.ReadAsStreamAsync();
+        using var reader = new StreamReader(stream);
+        while (true)
+        {
+            var line = await reader.ReadLineAsync();
+            if (line == null) break;
+            if (line.Length > 0) await onLine(line);
+        }
+    }
+
+    public void Stop()
+    {
+        try { if (_proc != null && !_proc.HasExited) _proc.Kill(true); } catch { }
+        _proc = null;
+    }
+
+    /// <summary>用内置 Ollama 视觉模型识别图片文字（需要已下载 vision 模型，如 llama3.2-vision）。</summary>
+    public async Task<string> OcrAsync(string base64Image)
+    {
+        if (!Running) await StartAsync();
+        var model = await PickVisionModelAsync();
+        var body = JsonSerializer.Serialize(new
+        {
+            model,
+            prompt = "请识别这张图片中的所有文字，直接输出识别到的文字内容，不要任何解释。",
+            images = new[] { base64Image },
+            stream = false
+        });
+        using var req = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/generate")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        using var resp = await _http.SendAsync(req);
+        var json = await resp.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty("response", out var r) && r.ValueKind == JsonValueKind.String ? r.GetString() : "";
+    }
+
+    async Task<string> PickVisionModelAsync()
+    {
+        var json = await ListModelsAsync();
+        using var doc = JsonDocument.Parse(json);
+        var models = new List<string>();
+        if (doc.RootElement.TryGetProperty("models", out var arr))
+        {
+            foreach (var m in arr.EnumerateArray())
+            {
+                var name = m.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                if (name != null) models.Add(name);
+            }
+        }
+        foreach (var prefer in new[] { "llama3.2-vision", "qwen2.5vl", "minicpm-v", "llava", "bakllava", "moondream" })
+        {
+            var hit = models.Find(m => m.Contains(prefer));
+            if (hit != null) return hit;
+        }
+        if (models.Count > 0) return models[0];
+        throw new Exception("未找到可用视觉模型，请先在「本地模型」下载（如 llama3.2-vision）");
+    }
+
+    public void Dispose()
+    {
+        Log.Info("释放 OllamaManager");
+        Stop();
+        try { _http?.Dispose(); } catch { }
+    }
+}

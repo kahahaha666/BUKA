@@ -1,0 +1,30 @@
+# ---- Build outputs ----
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+[Dd]ist/
+artifacts/
+*.binlog
+*.user
+*.suo
+*.cache
+*.nupkg
+*.snupkg
+project.lock.json
+
+# ---- IDE / editor ----
+.vs/
+.vscode/
+.idea/
+*.vsidx
+*.vssscc
+
+# ---- Node (harness 依赖 npm 全局安装，不进仓库) ----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ---- OS cruft ----
+Thumbs.db
+Desktop.ini
+.DS_Store

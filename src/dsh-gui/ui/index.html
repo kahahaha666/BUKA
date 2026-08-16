@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUKA</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="backdrop" id="backdrop"><div class="custom-bg" id="customBg"></div><i></i><i></i><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="titlebar">
+    <span class="brand">BUKA</span>
+    <span class="conn" id="conn" title="后端连接状态">连接中…</span>
+    <div class="win-controls">
+      <button class="win-btn pin-btn" id="pinBtn" title="置顶窗口" onclick="togglePin()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M9 5h6l-1 6 2.6 3.7c.25.35.02.8-.43.8H7.83c-.45 0-.68-.45-.43-.8L10 11 9 5Z"/><path d="M12 22v-3"/></svg></button>
+      <button class="win-btn" onclick="winCmd('minimize')">&#8211;</button>
+      <button class="win-btn" onclick="winCmd('maximize')">&#9633;</button>
+      <button class="win-btn close" onclick="winCmd('close')">&#10005;</button>
+    </div>
+  </header>
+
+  <div class="group-bar" id="groupBar"></div>
+  <header class="conv-tabs glass" id="convTabs"></header>
+
+  <div class="body">
+    <aside class="sidebar glass" id="sidebar">
+      <button class="collapse-btn" id="collapseBtn" title="收起/展开">&#8249;</button>
+      <div class="mode-wrap">
+        <div class="mlabel">工作方式</div>
+        <select class="mode-select" id="modeSelect">
+          <option value="chat">聊天模式</option>
+          <option value="standard">标准模式</option>
+          <option value="code">PTC 模式</option>
+          <option value="minimal">极简模式</option>
+          <option value="cordis">创造模式</option>
+        </select>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="chat"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span><span class="label">对话</span></button>
+        <button class="nav-item" data-view="history"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span class="label">历史</span></button>
+        <button class="nav-item" data-view="search"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span class="label">搜索</span></button>
+        <button class="nav-item" data-view="knowledge"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span class="label">知识库</span></button>
+        <button class="nav-item" data-view="skills"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="label">技能</span></button>
+        <button class="nav-item" data-view="mcp"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V2M15 7V2M6 7h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V7Z"/><path d="M12 17v5"/></svg></span><span class="label">MCP</span></button>
+        <button class="nav-item" data-view="settings"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span class="label">设置</span></button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <section class="view active" data-view="chat">
+        <div class="messages" id="chatMsgs"></div>
+        <div class="composer glass" id="composer">
+          <div class="ctx-bar" id="ctxBar" title="上下文用量（接近上限时自动精简）">
+            <span class="ctx-label" id="ctxLabel">上下文 --</span>
+            <div class="ctx-track"><div class="ctx-fill" id="ctxFill"></div></div>
+          </div>
+          <div class="attach-chips" id="attachChips"></div>
+          <div class="input-box">
+            <textarea id="chatInput" placeholder="输入消息，Enter 发送，Shift+Enter 换行；可直接拖入图片/文件"></textarea>
+            <div class="input-toolbar">
+              <button class="opt-toggle" id="attachBtn" title="添加附件"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <label class="opt-toggle" title="允许 agent 联网搜索 / 抓取网页"><input type="checkbox" id="webToggle" checked><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 3.9 5.6 3.9 9s-1.4 6.6-3.9 9M12 3C9.5 5.4 8.1 8.6 8.1 12s1.4 6.6 3.9 9" stroke-linecap="round"/></svg></label>
+              <label class="opt-toggle" title="启用更深推理（reasoningEffort = max）"><input type="checkbox" id="thinkToggle"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2a2.3 2.3 0 0 0-4.2-1 2.3 2.3 0 0 0-2.6 3.7A2.6 2.6 0 0 0 4 12a2.6 2.6 0 0 0 2 5.3V19a2 2 0 0 0 2 2h1a1.4 1.4 0 0 0 1.4-1.4v-.8a1.6 1.6 0 0 1 3.2 0v.8A1.4 1.4 0 0 0 15 21h1a2 2 0 0 0 2-2v-1.7A2.6 2.6 0 0 0 20 12a2.6 2.6 0 0 0-1.2-5.1 2.3 2.3 0 0 0-2.6-3.7A2.3 2.3 0 0 0 12 4.2Z"/><path d="M9.5 13h5" stroke-width="1.5"/></svg></label>
+              <select class="model-select" id="ocrEngine" title="OCR 图片转文字引擎" style="max-width:150px">
+                <option value="windows">OCR：Windows 自带</option>
+                <option value="ollama">OCR：Ollama 视觉</option>
+                <option value="off">OCR：关闭</option>
+              </select>
+              <select class="model-select" id="modelSelect" title="选择模型"><option>（未连接）</option></select>
+              <button class="send" id="chatSend">发送</button>
+            </div>
+          </div>
+          <input type="file" id="fileInput" multiple style="display:none">
+        </div>
+      </section>
+
+      <section class="view" data-view="history">
+        <div class="view-title">话题历史</div>
+        <input type="text" class="hist-search" id="histSearch" placeholder="搜索历史话题…">
+        <div class="hist-list" id="histList"></div>
+      </section>
+
+      <section class="view" data-view="search">
+        <div class="view-title">网络搜索</div>
+        <div class="market-search" style="margin:2px 2px 0">
+          <input type="text" id="webSearchInput" placeholder="输入关键词，回车直接搜索…">
+          <button class="bg-btn" id="webSearchBtn">搜索</button>
+        </div>
+        <div class="bg-row glass">
+          <select id="searchProvider" class="mode-select" style="width:auto">
+            <option value="duckduckgo">DuckDuckGo（免 key）</option>
+            <option value="bing">Bing API（需 key）</option>
+          </select>
+          <input type="text" id="searchApiKey" placeholder="Bing API Key（选 Bing 时填）">
+        </div>
+        <div class="search-results" id="searchResults">
+          <div class="market-hint">输入关键词直接搜索，默认返回 8 条结果</div>
+        </div>
+      </section>
+
+      <section class="view" data-view="knowledge">
+        <div class="view-title">知识库（当前分组）</div>
+        <div class="bg-row glass">
+          <button class="bg-btn" id="kbUploadBtn">上传文档（txt / md）</button>
+          <input type="file" id="kbFileInput" accept=".txt,.md,.markdown" multiple style="display:none">
+          <span class="v" id="kbGroupName">—</span>
+        </div>
+        <div class="kb-list" id="kbList">
+          <div class="market-hint">上传文档后，对话时会自动检索相关片段注入上下文</div>
+        </div>
+      </section>
+
+      <section class="view" data-view="skills">
+        <div class="view-title">技能 — 拖入对话即可启用</div>
+        <div class="skill-grid" id="skillGrid"></div>
+        <div class="dropzone" id="dropzone">把技能卡片拖到这里，加到当前会话上下文</div>
+        <div class="market glass" id="skillMarket">
+          <div class="market-head">
+            <span class="market-title">技能市场</span>
+            <span class="market-src">来自 GitHub 社区 · 搜索即装即用</span>
+            <button class="bg-btn market-fold" id="skillMarketFold" title="收起/展开">收起</button>
+          </div>
+          <div class="market-body" id="skillMarketBody">
+            <div class="market-search">
+              <input type="text" id="skillSearch" placeholder="搜索技能，如 pdf / excel / code review…">
+              <button class="bg-btn" id="skillSearchBtn">搜索</button>
+            </div>
+            <div class="market-list" id="marketList">
+              <div class="market-hint">输入关键词搜索 GitHub 上的 skill，点「安装」下载到本地即可使用</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="mcp">
+        <div class="view-title">MCP 服务器</div>
+        <div class="mcp-list" id="mcpList"></div>
+        <div class="composer glass" style="padding:8px">
+          <button class="add-btn" id="mcpAdd">＋ 添加 MCP 服务器</button>
+        </div>
+        <div class="market glass" id="mcpMarket">
+          <div class="market-head">
+            <span class="market-title">MCP 市场</span>
+            <span class="market-src">来自 GitHub 社区 · 下载到本地</span>
+            <button class="bg-btn market-fold" id="mcpMarketFold" title="收起/展开">收起</button>
+          </div>
+          <div class="market-body" id="mcpMarketBody">
+            <div class="market-search">
+              <input type="text" id="mcpSearch" placeholder="搜索 MCP 服务器，如 filesystem / github / fetch…">
+              <button class="bg-btn" id="mcpSearchBtn">搜索</button>
+            </div>
+            <div class="market-list" id="mcpMarketList">
+              <div class="market-hint">输入关键词搜索 GitHub 上的 MCP 服务器，点「下载」保存到本地</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="settings">
+        <div class="view-title">设置</div>
+        <div class="set-tabs glass">
+          <button class="set-tab active" data-tab="general">通用</button>
+          <button class="set-tab" data-tab="appearance">外观</button>
+          <button class="set-tab" data-tab="providers">模型提供商</button>
+          <button class="set-tab" data-tab="local">本地模型</button>
+          <button class="set-tab" data-tab="about">关于</button>
+        </div>
+        <div class="set-panels">
+          <div class="set-panel active" data-panel="general">
+            <div class="sec-label">工作方式</div>
+            <div class="workmodes" id="workmodes"></div>
+            <div class="sec-label">通用</div>
+            <div class="setting-row glass"><div class="k">工作目录</div><div class="v">D:\Kahahaha\Documents\123</div></div>
+            <div class="sec-label">权限</div>
+            <div class="setting-row glass"><div class="k">默认权限（对新会话生效）</div>
+              <select id="permSelect" class="mode-select" style="width:auto">
+                <option value="read-only">只读</option>
+                <option value="workspace-write">工作区可写</option>
+                <option value="danger-full-access">全允许</option>
+              </select>
+            </div>
+            <div class="setting-row glass"><div class="k">计划模式（Plan Mode）</div><div class="v">开启</div></div>
+            <div class="sec-label">下载</div>
+            <div class="setting-row glass"><div class="k">下载线程数</div>
+              <select id="dlThreads" class="mode-select" style="width:auto">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="4" selected>4</option>
+                <option value="8">8</option>
+                <option value="16">16</option>
+              </select>
+            </div>
+            <div class="setting-row glass"><div class="k">下载任务</div>
+              <div class="v" id="dlSummary">0 个任务</div>
+              <button class="bg-btn" id="dlOpen">打开下载管理器</button>
+            </div>
+          </div>
+          <div class="set-panel" data-panel="appearance">
+            <div class="sec-label">自定义背景</div>
+            <div class="bg-row glass">
+              <input type="text" id="bgUrl" placeholder="图片 URL（https://…）">
+              <button class="bg-btn" id="bgApply">应用 URL</button>
+              <button class="bg-btn" id="bgPick">选择本地图片</button>
+              <button class="bg-btn" id="bgCrop">裁切背景</button>
+              <button class="bg-btn" id="bgReset">恢复默认</button>
+              <input type="file" id="bgFile" accept="image/*" style="display:none">
+            </div>
+          </div>
+          <div class="set-panel" data-panel="providers">
+            <div class="sec-label">接入第三方供应商</div>
+            <div class="provider-list" id="providers">
+              <div style="color:var(--text-dim);font-size:12.5px;padding:10px">加载中…</div>
+            </div>
+            <div class="bg-row glass" style="margin-top:10px">
+              <button class="bg-btn" id="addProvider">＋ 添加自定义供应商（OpenAI 格式 / 本地部署）</button>
+            </div>
+          </div>
+          <div class="set-panel" data-panel="local">
+            <div class="sec-label">本地模型（内置 Ollama）</div>
+            <div class="setting-row glass"><div class="k">状态</div><div class="v" id="ollamaStatus">—</div></div>
+            <div class="bg-row glass">
+              <button class="bg-btn" id="ollamaInstall">安装内置 Ollama</button>
+              <button class="bg-btn" id="ollamaStart">启动</button>
+              <span class="v" id="ollamaProg" style="flex:1 1 100%">—</span>
+            </div>
+            <div class="setting-row glass"><div class="k">已下载模型</div><div class="v" id="ollamaModels" style="white-space:normal;text-align:right">（无）</div></div>
+            <div class="bg-row glass">
+              <input type="text" id="ollamaPullName" placeholder="模型名，如 qwen2.5:7b / llama3.2-vision:11b">
+              <button class="bg-btn" id="ollamaPull">下载模型</button>
+            </div>
+          </div>
+          <div class="set-panel" data-panel="about">
+            <div class="sec-label">关于与更新</div>
+            <div class="setting-row glass"><div class="k">BUKA</div><div class="v" id="appVer">…</div></div>
+            <div class="setting-row glass"><div class="k">已安装 BUKA 版本</div><div class="v" id="harnessVer">…</div></div>
+            <div class="bg-row glass">
+              <button class="bg-btn" id="updateHarness">更新 BUKA</button>
+              <span class="v" id="updateStatus">—</span>
+            </div>
+            <div class="sec-label">致谢</div>
+            <div class="setting-row glass"><div class="k">致谢与出处</div><div class="v" style="white-space:normal;text-align:right;max-width:62%;line-height:1.7">本软件基于 <b>DeepSeek Harness</b>（@deepseek-ai/dsh）、<b>.NET 8</b> 与 <b>Microsoft WebView2</b> 构建。后续计划引入并致谢的开源项目：<b>Ollama</b>、<b>PaddleOCR / MiniCPM-V</b>、<b>ModelScope（魔搭）</b>、<b>SearXNG</b>、<b>RAGFlow / Dify</b>、<b>MCP Registry</b>。</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="crop-modal" id="cropModal">
+  <div class="crop-inner">
+    <div class="crop-view" id="cropView"><img id="cropImg" draggable="false" alt=""><div class="crop-box" id="cropBox"></div></div>
+    <div class="crop-controls">
+      <span style="font-size:11.5px;color:var(--text-dim)">缩放</span>
+      <input type="range" id="cropScale" min="20" max="100" value="70">
+      <button class="bg-btn" id="cropApply">应用裁切</button>
+      <button class="bg-btn" id="cropCancel">取消</button>
+    </div>
+  </div>
+</div>
+<div class="dl-modal" id="dlModal">
+  <div class="dl-inner">
+    <div class="dl-head"><span style="font-weight:700">下载任务</span><button class="bg-btn" id="dlClose">关闭</button></div>
+    <div class="dl-list" id="dlTasks"><div style="color:var(--text-dim);font-size:12.5px;padding:12px">暂无下载任务</div></div>
+  </div>
+</div>
+<div class="pm-modal" id="providerModal">
+  <div class="pm-inner">
+    <div class="pm-head"><span style="font-weight:700">配置供应商</span><button class="bg-btn" id="providerClose">关闭</button></div>
+    <div class="pm-body">
+      <input type="hidden" id="pvProviderId">
+      <div class="pm-row"><label>显示名</label><input type="text" id="pvName" placeholder="如 Ollama / 我的 OpenAI"></div>
+      <div class="pm-row"><label>API 类型</label>
+        <select id="pvApi">
+          <option value="openai-completions">OpenAI Chat Completions（兼容 Ollama / LM Studio / vLLM 等）</option>
+          <option value="openai-responses">OpenAI Responses</option>
+          <option value="anthropic-messages">Anthropic Messages</option>
+        </select>
+      </div>
+      <div class="pm-row"><label>baseURL</label><input type="text" id="pvBaseURL" placeholder="如 http://localhost:11434/v1（本地部署必填，官方可留空）"></div>
+      <div class="pm-row"><label>API Key</label><input type="password" id="pvKey" placeholder="sk-...（留空则不设置）"></div>
+      <div class="pm-row"><label>模型（逗号分隔，可选）</label><input type="text" id="pvModels" placeholder="如 qwen2.5:7b, llama3.2"></div>
+      <div class="pv-model-list" id="pvModelList"></div>
+      <div class="pm-actions">
+        <button class="bg-btn" id="providerTest">测试链接</button>
+        <button class="bg-btn" id="providerDiscover">自动获取模型</button>
+        <button class="bg-btn" id="providerSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="pm-modal" id="groupModal">
+  <div class="pm-inner">
+    <div class="pm-head"><span style="font-weight:700">新建分组</span><button class="bg-btn" id="groupClose">关闭</button></div>
+    <div class="pm-body">
+      <div class="pm-row"><label>分组名称</label><input type="text" id="groupName" placeholder="请输入分组名称"></div>
+      <div class="pm-actions">
+        <button class="bg-btn" id="groupCancel">取消</button>
+        <button class="bg-btn primary" id="groupOk">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
