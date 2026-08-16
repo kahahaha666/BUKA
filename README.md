@@ -1,7 +1,7 @@
-# DeepSeek Harness GUI（dsh-gui）
+# BUKA - AI 编码助手
 
-> 一个 Codex 风格的 **DeepSeek Harness 桌面客户端**（液态玻璃 UI）。
-> 把命令行里的 DeepSeek Harness 包成一个能点的桌面应用，让 AI 编码 Agent 在这个界面里跑。
+> 一个 Codex 风格的 **AI 编码桌面客户端**（液态玻璃 UI）。
+> 将多种AI模型整合到一个能点的桌面应用，让 AI 编码 Agent 在这个界面里跑。
 
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?logo=windows)](https://www.microsoft.com/windows)
@@ -9,7 +9,7 @@
 
 ## 这是什么
 
-DeepSeek Harness（`@deepseek-ai/dsh`）本身是一个命令行工具。本项目把它封装成带图形界面的桌面程序：
+BUKA是一个AI编码助手桌面客户端。本项目将多种AI模型整合成带图形界面的桌面程序：
 
 - **后端已接通**：程序自己 spawn 一个 `dsh web`，通过 C# 代理 RPC + WebSocket 事件流给前端，实现真 streaming、工具卡片、会话/技能/模型/预设全打通。
 - **内置 OCR**：`Windows.Media.Ocr`（zh-Hans 优先），图片转文字，无需额外模型。
@@ -122,7 +122,7 @@ dsh-gui.exe --screenshot path.png
 
 ## 致谢
 
-本项目基于 [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh)（`@deepseek-ai/dsh`）、**.NET 8** 与 **Microsoft WebView2** 构建。后续计划引入并致谢的开源项目：**Ollama**、**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
+本项目基于 **.NET 8** 与 **Microsoft WebView2** 构建。后续计划引入并致谢的开源项目：**Ollama**、**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
 
 ## License
 

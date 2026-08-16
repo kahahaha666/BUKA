@@ -8,6 +8,7 @@
     <ApplicationIcon>..\dsh-gui\icon.ico</ApplicationIcon>
     <AssemblyName>BUKA-Installer</AssemblyName>
     <Version>1.0.0</Version>
+    <Product>BUKA - AI 编码助手</Product>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <SelfContained>false</SelfContained>

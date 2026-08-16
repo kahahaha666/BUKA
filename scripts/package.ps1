@@ -42,7 +42,7 @@ foreach ($rid in @('win-x64', 'win-arm64')) {
     Copy-Item $dshSrc $dshDest -Recurse -Force
 
     # portable zip
-    $zip = Join-Path $outRoot ("dsh-gui-" + $rid + "-v" + $version + "-portable.zip")
+    $zip = Join-Path $outRoot ("BUKA-" + $rid + "-v" + $version + "-portable.zip")
     Write-Host "=== zip: $zip ==="
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path (Join-Path $pubDir '*') -DestinationPath $zip -Force

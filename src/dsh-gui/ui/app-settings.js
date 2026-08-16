@@ -280,13 +280,13 @@
     try {
       const m = await Backend.invoke('backup-export', {});
       const payload = {
-        app: 'dsh-gui', version: 1, exportedAt: new Date().toISOString(),
+        app: 'BUKA', version: 1, exportedAt: new Date().toISOString(),
         localStorage: collectLocalStorage(), knowledge: m.knowledge || {},
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'dsh-gui-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.href = url; a.download = 'BUKA-backup-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       st.textContent = '已导出';

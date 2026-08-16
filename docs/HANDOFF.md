@@ -1,12 +1,12 @@
-# DeepSeek Harness GUI（dsh-gui）交接文档
+# BUKA - AI 编码助手交接文档
 
 > 给下一个接续开发 Agent 的说明。读完即可无缝继续。
 > 最近一次更新：完成「知识库向量语义检索 + 9 引擎搜索 + GitHub 加速 + 搜索/知识库移入设置」之后。
 
 ## 一、项目是什么
 
-一个 Codex 风格的 **DeepSeek Harness 桌面客户端**（液态玻璃 UI）。把命令行里的
-`@deepseek-ai/dsh` 包成带图形界面的桌面程序：C# 自己 spawn 一个 `dsh web`，做 RPC 代理 +
+一个 Codex 风格的 **AI 编码桌面客户端**（液态玻璃 UI）。将多种 AI 模型整合成带图形界面的桌面程序：
+C# 与多种 AI 后端进行通信，做 RPC 代理 +
 WebSocket 事件流，前端用 WebView2 的 postMessage 与 C# 通信。
 
 技术栈：.NET 8 WinForms 无边框 + WebView2（Edge 内核）；前端纯 vanilla HTML/CSS/JS（无框架无构建）。

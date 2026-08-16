@@ -10,7 +10,7 @@
     <Version>1.0.0</Version>
     <Authors>BUKA AI Agent</Authors>
     <Product>DeepSeek Harness GUI</Product>
-    <Description>Codex 风格的 DeepSeek Harness 桌面客户端（液态玻璃 UI）。</Description>
+    <Description>Codex 风格的 AI 编码助手桌面客户端（液态玻璃 UI）。</Description>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <SelfContained>false</SelfContained>

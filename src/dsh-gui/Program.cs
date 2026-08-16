@@ -58,7 +58,7 @@ static class Program
         var form = new Form();
         form.FormBorderStyle = FormBorderStyle.None;   // 无边框，无白色标题栏
         form.MinimumSize = new Size(760, 480);
-        form.Text = "BUKA";
+        form.Text = "BUKA - AI 编码助手";
         form.BackColor = Color.FromArgb(0x0b, 0x0e, 0x1a);
         form.Width = 1320;
         form.Height = 860;
