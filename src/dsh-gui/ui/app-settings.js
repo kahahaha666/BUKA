@@ -619,7 +619,7 @@
     }
   });
   async function bootstrap() {
-    try { const ws = await rpc('workspace.list', {}); if (ws && ws.items && ws.items.length) workspace = ws.items[0]; } catch (e) {}
+    try { const ws = await rpc('workspace.list', {}); if (ws && ws.items && ws.items.length) { workspace = ws.items[0]; const wd = document.getElementById('workdir'); if (wd && workspace.path) wd.textContent = workspace.path; } } catch (e) {}
     try {
       const p = await rpc('agentPreset.list', {});
       if (p && p.presets && p.presets.length) {

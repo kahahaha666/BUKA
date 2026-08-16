@@ -12,12 +12,12 @@
 
 | 文件 | 说明 |
 |---|---|
-| `D:\Kahahaha\Documents\123\dsh-gui.exe` | 桌面程序（.NET 8 WinForms + WebView2，单文件） |
-| `D:\Kahahaha\Documents\123\index.html` | **整个界面**（单个自包含 HTML/CSS/JS） |
-| `C:\Users\Kahahaha\.dsh\dsh-gui\` | 源码：`Program.cs`、`HarnessBackend.cs`、`dsh-gui.csproj`、`ui/index.html`、`icon.ico`、`publish/` |
+| `<workspace>\dsh-gui.exe` | 桌面程序（.NET 8 WinForms + WebView2，单文件） |
+| `<workspace>\index.html` | **整个界面**（单个自包含 HTML/CSS/JS） |
+| `C:\Users\<user>\.dsh\dsh-gui\` | 源码：`Program.cs`、`HarnessBackend.cs`、`dsh-gui.csproj`、`ui/index.html`、`icon.ico`、`publish/` |
 | 桌面快捷方式 | `DeepSeek Harness` → 指向 workspace 的 exe |
 
-（另有旧的终端版 TUI 在 `C:\Users\Kahahaha\.dsh\profiles\tui\`，已废弃。）
+（另有旧的终端版 TUI 在 `C:\Users\<user>\.dsh\profiles\tui\`，已废弃。）
 
 ## 技术栈
 
@@ -78,7 +78,7 @@
 
 ## 关键技术事实
 
-- harness profile 在 `C:\Users\Kahahaha\.dsh\profiles\`；`node` 在 `C:\Program Files\nodejs\node.exe`；dsh 入口 `%APPDATA%\npm\node_modules\@deepseek-ai\dsh\lib\bin.js`（`HarnessBackend.ResolveNode/ResolveDshBin` 已处理）。
+- harness profile 在 `C:\Users\<user>\.dsh\profiles\`；`node` 在 `C:\Program Files\nodejs\node.exe`；dsh 入口 `%APPDATA%\npm\node_modules\@deepseek-ai\dsh\lib\bin.js`（`HarnessBackend.ResolveNode/ResolveDshBin` 已处理）。
 - 内置：`dsh-mcp-client`、`dsh-llm-pi-ai`（多供应商）、`dsh-skill-filesystem`、`dsh-agent-presets`。
 - 四个预设：standard / code / minimal / cordis（`agentPreset.list` 返回中文名）；默认 `cordis`。前端「聊天模式」无对应预设，映射为不传 `agentPreset`。
 - 当前默认模型 `deepseek-official/deepseek-v4-pro`；`permission.defaultPreset: danger-full-access`。
@@ -87,9 +87,9 @@
 ## 重建 exe
 
 ```powershell
-cd C:\Users\Kahahaha\.dsh\dsh-gui
+cd C:\Users\<user>\.dsh\dsh-gui
 dotnet publish dsh-gui.csproj -c Release -r win-x64 --self-contained false -o publish
-# 然后把 publish/dsh-gui.exe + ui/index.html 复制到 D:\Kahahaha\Documents\123\
+# 然后把 publish/dsh-gui.exe + ui/index.html 复制到 <workspace>\
 ```
 
 `HarnessBackend.cs` 会被 SDK 项目自动编译，无需改 csproj。
