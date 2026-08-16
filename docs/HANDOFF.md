@@ -27,6 +27,7 @@ E:\BUKA\
 │   ├── GitHubMirror.cs     GitHub 加速统一模块（Build 候选列表 + TestAsync 测速）
 │   ├── WebSearch.cs        9 引擎网络搜索（免 key 抓取 + 需 key API）
 │   ├── KnowledgeBase.cs    本地知识库（向量语义 + 关键词兜底，索引存 index.json）
+│   ├── DocumentParser.cs   PDF（UglyToad.PdfPig）/ docx 文本提取
 │   ├── dsh-gui.csproj      TFM=net8.0-windows10.0.19041.0，发布 index.html/styles.css/app.js
 │   └── ui\ index.html(结构) + styles.css + app.js(~1630 行)
 ├── scripts\  build.ps1 / make_icon.ps1
@@ -36,15 +37,17 @@ E:\BUKA\
 
 ## 三、已完成功能清单
 
-- 后端接通：spawn + RPC 代理 + WS 事件流 + 真 streaming + 工具卡片 + 审批/问题应答
+- 后端接通：spawn + RPC 代理 + WS 事件流 + 真 streaming + 工具卡片 + 审批/问题应答（液态玻璃卡片，审批有「允许/拒绝」，不再自动放行）
 - 会话：多标签页 + 历史 + 自动压缩 shadow 处理 + 上下文用量条
 - **分组 project**：顶部分组栏，点「＋分组」输名字创建，每组多个对话（localStorage 存 `dsh-groups`）
 - **模型供应商**：内置 37 家（见第四节）+ 自定义 OpenAI 格式/本地部署 + 自动获取模型 + 测试链接 + 每会话独立切换（`session.selectModel`，切换后上下文保留）
 - **技能市场**：GitHub 搜索/下载/安装（`~/.dsh/skills/`）
 - **MCP 市场**：GitHub 搜索/下载（`~/.dsh/mcp-servers/`，仅下载，未接入运行）
 - **GitHub 加速**：设置→通用→GitHub 加速，可开关/多选预设/自定义源/测试；所有 GitHub 下载（Ollama/技能/MCP）走多镜像 fallback（`GitHubMirror.cs`）
-- **网络搜索**：9 引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 key：Bing / Google / Brave / Tavily / Serper），key 按引擎存 localStorage，Google 额外 cx 字段
-- **本地知识库**：按分组隔离（`~/.dsh/knowledge/<groupId>/`），Ollama embedding 向量语义 + 关键词兜底，对话自动注入片段（RAG）
+- **网络搜索**：9 引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 key：Bing / Google / Brave / Tavily / Serper），key 按引擎 DPAPI 加密存 localStorage，Google 额外 cx 字段；结果可「发送到会话」
+- **本地知识库**：按分组隔离（`~/.dsh/knowledge/<groupId>/`），支持 txt/md/PDF/Word，Ollama embedding 向量语义 + 关键词兜底，对话自动注入片段（RAG）；支持拖拽上传 + 试搜预览 + 发送到会话
+- **附件抽文字**：对话附件拖入 PDF/Word/txt 自动提取文字注入上下文（`DocumentParser.cs`）
+- **数据备份**：设置→通用→数据备份，导出/导入（localStorage + 知识库打包 JSON）
 - 内置 OCR（Windows.Media.Ocr）、内置 Ollama（下载/启动/拉模型/embedding）、多任务下载管理器
 - 界面：搜索/知识库从左侧导航移入设置（新增「搜索」「知识库」两个 tab），左侧只剩 对话/历史/技能/MCP/设置
 - 窗口：无边框拖动缩放、置顶钉、双击最大化、自定义背景（含按比例裁切）
@@ -121,7 +124,7 @@ deepseek-official、openai、anthropic、google、google-vertex、mistral、groq
 2. **背景折射效果**（当前是毛玻璃 blur，用户要苹果式透明折射；真·全透明需窗口级 Per-Pixel Alpha，纯 CSS 做不到）
 3. **去掉左侧小图标**（index.html sidebar 的 nav-item 里 svg，用户要求去掉）
 4. **本地 3-4B OCR 模型 + 魔搭 ModelScope 联动下载**（当前是 Windows.Media.Ocr 系统 OCR；Ollama 视觉 OCR 需手动下 vision 模型）
-5. **知识库进阶**：PDF / Word 文档解析、更智能的分块排序（当前 txt/md + 向量/关键词检索，向量化依赖内置 Ollama embedding 模型）
+5. **知识库进阶**：更智能的分块/排序（当前已支持 txt/md/PDF/Word + 向量/关键词检索，但分块固定 600 字、按余弦+关键词融合，可再优化）
 6. **权限细粒度**（当前只有 只读/工作区可写/全允许 三档，缺"仅该目录"）
 7. **致谢补全**（设置页已有"致谢与出处"，但未逐项注明借用出处链接）
 

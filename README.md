@@ -20,14 +20,15 @@ DeepSeek Harness（`@deepseek-ai/dsh`）本身是一个命令行工具。本项�
 
 - 会话：多标签页 + 历史（`session.list` / `session.history`，含自动压缩 shadow 处理）+ 分组 project
 - 技能（`skill.list`）、工作方式预设（`agentPreset.list` → `session.create`）、模型选择器（按供应商分组，每会话独立）
-- 网络搜索：9 个引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 API key：Bing / Google / Brave / Tavily / Serper）
-- 本地知识库：按分组隔离，Ollama embedding 向量语义检索 + 关键词兜底，对话自动注入相关片段（RAG）
-- 底部输入框：附件(+)/联网(地球)/深度思考(大脑)/OCR(扫描) + 模型下拉 + 发送
-- 深度思考（`reasoningEffort`）、权限（`settings.update`）
+- 网络搜索：9 个引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 API key：Bing / Google / Brave / Tavily / Serper），结果可一键「发送到会话」
+- 本地知识库：按分组隔离，支持 txt/md/PDF/Word，Ollama embedding 向量语义检索 + 关键词兜底，对话自动注入相关片段（RAG）；支持拖拽上传 + 试搜预览
+- 底部输入框：附件(+)/联网(地球)/深度思考(大脑)/OCR(扫描) + 模型下拉 + 发送；拖入 PDF/Word 自动抽文字注入上下文
+- 深度思考（`reasoningEffort`）、权限（`settings.update`）；审批/选择题以液态玻璃卡片呈现（允许 / 拒绝）
 - 上下文用量条 + 自动压缩卡片（查看 / 复制 / 下载精简内容）
 - 内置 OCR、内置 Ollama（下载 / 启动 / 拉取模型 / embedding）
 - 多任务下载管理器（弹窗查看任务列表）
 - GitHub 加速：设置里配置加速源（多选 fallback），所有 GitHub 下载走加速
+- 数据备份：一键导出 / 导入（会话 / 分组 / 设置 / 知识库打包 JSON）
 - 更新 harness（`npm install -g @deepseek-ai/dsh@latest`）+ 版本显示
 - 无边框窗口：拖动缩放、置顶、双击标题栏最大化、自定义背景（含裁切）、折射玻璃
 
@@ -56,6 +57,7 @@ DeepSeek Harness（`@deepseek-ai/dsh`）本身是一个命令行工具。本项�
 │       ├── GitHubMirror.cs  #   GitHub 加速镜像（统一模块 + 测速）
 │       ├── WebSearch.cs     #   9 引擎网络搜索
 │       ├── KnowledgeBase.cs #   本地知识库（向量语义 + 关键词）
+│       ├── DocumentParser.cs#   PDF / Word 文本提取
 │       ├── Log.cs / NativeMethods.cs
 │       ├── dsh-gui.csproj
 │       ├── icon.ico

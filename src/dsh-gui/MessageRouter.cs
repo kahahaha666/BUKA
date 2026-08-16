@@ -793,7 +793,7 @@ class MessageRouter
     void HandleBackupImport(JsonElement root)
     {
         var id = root.GetProperty("id").GetString();
-        var knowledge = root.TryGetProperty("knowledge", out var k) && k.ValueKind == JsonValueKind.Object ? k : default;
+        var knowledge = root.TryGetProperty("knowledge", out var k) && k.ValueKind == JsonValueKind.Object ? k.Clone() : default;
         _ = Task.Run(() =>
         {
             try
