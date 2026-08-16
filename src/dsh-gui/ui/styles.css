@@ -309,6 +309,8 @@
   .setting-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 17px; }
   .setting-row .k { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; }
   .setting-row .v { font-size: 12.5px; color: var(--text-dim); }
+  .setting-row input[type=text], .setting-row input[type=password] { flex: 1 1 auto; min-width: 0; max-width: 420px; border: 1px solid rgba(255,255,255,.10); border-radius: 11px; background: rgba(0,0,0,.26); color: var(--text); font: inherit; font-size: 12.5px; padding: 9px 12px; outline: none; }
+  .setting-row input:focus { border-color: var(--accent); }
   .sec-label { font-size: 11px; font-weight: 700; color: var(--text-dim); letter-spacing: .4px; text-transform: uppercase; padding: 8px 6px 2px; }
   .workmodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap: 10px; }
   .wm-card { padding: 14px; border-radius: 16px; cursor: pointer; transition: all .15s; border: 1px solid rgba(255,255,255,.10); }

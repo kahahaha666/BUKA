@@ -180,6 +180,54 @@ class OllamaManager : IDisposable
         throw new Exception("未找到可用视觉模型，请先在「本地模型」下载（如 llama3.2-vision）");
     }
 
+    /// <summary>从已安装模型里挑一个 embedding 模型（供知识库向量化用）。</summary>
+    public async Task<string> PickEmbeddingModelAsync()
+    {
+        var json = await ListModelsAsync();
+        using var doc = JsonDocument.Parse(json);
+        var models = new List<string>();
+        if (doc.RootElement.TryGetProperty("models", out var arr))
+        {
+            foreach (var m in arr.EnumerateArray())
+            {
+                var name = m.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                if (name != null) models.Add(name);
+            }
+        }
+        foreach (var prefer in new[]
+        {
+            "nomic-embed-text", "bge-m3", "bge-large-zh", "bge-", "mxbai-embed",
+            "snowflake-arctic-embed", "all-minilm", "embed",
+        })
+        {
+            var hit = models.Find(m => m.Contains(prefer));
+            if (hit != null) return hit;
+        }
+        throw new Exception("未找到 embedding 模型，请先在「本地模型」下载（如 nomic-embed-text / bge-m3）");
+    }
+
+    /// <summary>用内置 Ollama 生成文本向量。未启动会自动启动；失败抛异常（调用方回退关键词检索）。</summary>
+    public async Task<float[]> EmbedAsync(string text)
+    {
+        if (!Running) await StartAsync();
+        var model = await PickEmbeddingModelAsync();
+        var body = JsonSerializer.Serialize(new { model, input = text ?? "" });
+        using var req = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/embed")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        using var resp = await _http.SendAsync(req);
+        resp.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        if (doc.RootElement.TryGetProperty("embeddings", out var arr) && arr.GetArrayLength() > 0)
+        {
+            var result = new List<float>();
+            foreach (var x in arr[0].EnumerateArray()) result.Add(x.GetSingle());
+            return result.ToArray();
+        }
+        throw new Exception("embedding 响应为空");
+    }
+
     public void Dispose()
     {
         Log.Info("释放 OllamaManager");

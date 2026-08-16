@@ -27,7 +27,7 @@ class MessageRouter
     readonly OllamaManager _ollama;
     readonly DownloadManager _downloads;
     readonly SkillMarket _market;
-    readonly KnowledgeBase _kb = new KnowledgeBase();
+    readonly KnowledgeBase _kb;
 
     public MessageRouter(WebView2 wv, SynchronizationContext ui, Form form,
         HarnessBackend backend, OllamaManager ollama, DownloadManager downloads, SkillMarket market)
@@ -39,6 +39,7 @@ class MessageRouter
         _ollama = ollama;
         _downloads = downloads;
         _market = market;
+        _kb = new KnowledgeBase(ollama);
     }
 
     /// <summary>处理一条来自前端的消息（JSON 字符串）。</summary>
@@ -243,11 +244,12 @@ class MessageRouter
         var count = root.TryGetProperty("count", out var c) && c.ValueKind == JsonValueKind.Number ? Math.Clamp(c.GetInt32(), 1, 20) : 8;
         var provider = root.TryGetProperty("provider", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : "duckduckgo";
         var apiKey = root.TryGetProperty("apiKey", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+        var cx = root.TryGetProperty("cx", out var cxEl) && cxEl.ValueKind == JsonValueKind.String ? cxEl.GetString() : null;
         _ = Task.Run(async () =>
         {
             try
             {
-                var items = await WebSearch.SearchAsync(query, count, provider, apiKey);
+                var items = await WebSearch.SearchAsync(query, count, provider, apiKey, cx);
                 PostRaw("{\"t\":\"search\",\"id\":" + JsonSerializer.Serialize(id) + ",\"items\":" + items + "}");
             }
             catch (Exception ex)
@@ -301,7 +303,19 @@ class MessageRouter
         var groupId = root.GetProperty("groupId").GetString();
         var query = root.GetProperty("query").GetString();
         var topK = root.TryGetProperty("topK", out var k) && k.ValueKind == JsonValueKind.Number ? Math.Clamp(k.GetInt32(), 1, 20) : 5;
-        PostRaw("{\"t\":\"kb-search\",\"id\":" + JsonSerializer.Serialize(id) + ",\"items\":" + _kb.Search(groupId, query, topK) + "}");
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var items = await _kb.SearchAsync(groupId, query, topK);
+                PostRaw("{\"t\":\"kb-search\",\"id\":" + JsonSerializer.Serialize(id) + ",\"items\":" + items + "}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("知识库检索失败: " + ex.Message);
+                Post(new { t = "kb-search", id, items = "[]", error = ex.Message });
+            }
+        });
     }
 
     void HandleGithubTest(JsonElement root)

@@ -39,8 +39,6 @@
       <nav class="nav">
         <button class="nav-item active" data-view="chat"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span><span class="label">对话</span></button>
         <button class="nav-item" data-view="history"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span class="label">历史</span></button>
-        <button class="nav-item" data-view="search"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span class="label">搜索</span></button>
-        <button class="nav-item" data-view="knowledge"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span class="label">知识库</span></button>
         <button class="nav-item" data-view="skills"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="label">技能</span></button>
         <button class="nav-item" data-view="mcp"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V2M15 7V2M6 7h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V7Z"/><path d="M12 17v5"/></svg></span><span class="label">MCP</span></button>
         <button class="nav-item" data-view="settings"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span class="label">设置</span></button>
@@ -79,36 +77,6 @@
         <div class="view-title">话题历史</div>
         <input type="text" class="hist-search" id="histSearch" placeholder="搜索历史话题…">
         <div class="hist-list" id="histList"></div>
-      </section>
-
-      <section class="view" data-view="search">
-        <div class="view-title">网络搜索</div>
-        <div class="market-search" style="margin:2px 2px 0">
-          <input type="text" id="webSearchInput" placeholder="输入关键词，回车直接搜索…">
-          <button class="bg-btn" id="webSearchBtn">搜索</button>
-        </div>
-        <div class="bg-row glass">
-          <select id="searchProvider" class="mode-select" style="width:auto">
-            <option value="duckduckgo">DuckDuckGo（免 key）</option>
-            <option value="bing">Bing API（需 key）</option>
-          </select>
-          <input type="text" id="searchApiKey" placeholder="Bing API Key（选 Bing 时填）">
-        </div>
-        <div class="search-results" id="searchResults">
-          <div class="market-hint">输入关键词直接搜索，默认返回 8 条结果</div>
-        </div>
-      </section>
-
-      <section class="view" data-view="knowledge">
-        <div class="view-title">知识库（当前分组）</div>
-        <div class="bg-row glass">
-          <button class="bg-btn" id="kbUploadBtn">上传文档（txt / md）</button>
-          <input type="file" id="kbFileInput" accept=".txt,.md,.markdown" multiple style="display:none">
-          <span class="v" id="kbGroupName">—</span>
-        </div>
-        <div class="kb-list" id="kbList">
-          <div class="market-hint">上传文档后，对话时会自动检索相关片段注入上下文</div>
-        </div>
       </section>
 
       <section class="view" data-view="skills">
@@ -164,6 +132,8 @@
           <button class="set-tab" data-tab="appearance">外观</button>
           <button class="set-tab" data-tab="providers">模型提供商</button>
           <button class="set-tab" data-tab="local">本地模型</button>
+          <button class="set-tab" data-tab="search">搜索</button>
+          <button class="set-tab" data-tab="knowledge">知识库</button>
           <button class="set-tab" data-tab="about">关于</button>
         </div>
         <div class="set-panels">
@@ -243,6 +213,57 @@
             <div class="bg-row glass">
               <input type="text" id="ollamaPullName" placeholder="模型名，如 qwen2.5:7b / llama3.2-vision:11b">
               <button class="bg-btn" id="ollamaPull">下载模型</button>
+            </div>
+          </div>
+          <div class="set-panel" data-panel="search">
+            <div class="sec-label">搜索引擎</div>
+            <div class="setting-row glass">
+              <div class="k">搜索引擎</div>
+              <select id="searchProvider" class="mode-select" style="width:auto">
+                <optgroup label="免 Key（开箱即用）">
+                  <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="bing-web">Bing 网页版</option>
+                  <option value="baidu">百度</option>
+                  <option value="sogou">搜狗</option>
+                </optgroup>
+                <optgroup label="需要 API Key">
+                  <option value="bing">Bing Search API</option>
+                  <option value="google">Google Custom Search</option>
+                  <option value="brave">Brave Search</option>
+                  <option value="tavily">Tavily</option>
+                  <option value="serper">Serper.dev</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="setting-row glass" id="searchKeyRow">
+              <div class="k">API Key</div>
+              <input type="password" id="searchApiKey" placeholder="选中需要 key 的引擎时填写">
+            </div>
+            <div class="setting-row glass" id="searchCxRow" style="display:none">
+              <div class="k">搜索引擎 ID（cx）</div>
+              <input type="text" id="searchCx" placeholder="仅 Google 需要">
+            </div>
+            <div class="bg-row glass">
+              <input type="text" id="webSearchInput" placeholder="输入关键词，回车直接搜索…">
+              <button class="bg-btn" id="webSearchBtn">搜索</button>
+            </div>
+            <div class="search-results" id="searchResults">
+              <div class="market-hint">免 Key 引擎开箱即用；API 引擎需先填 key（Google 还需 cx）</div>
+            </div>
+          </div>
+          <div class="set-panel" data-panel="knowledge">
+            <div class="sec-label">知识库（当前分组）</div>
+            <div class="bg-row glass">
+              <button class="bg-btn" id="kbUploadBtn">上传文档（txt / md）</button>
+              <input type="file" id="kbFileInput" accept=".txt,.md,.markdown" multiple style="display:none">
+              <span class="v" id="kbGroupName">—</span>
+            </div>
+            <div class="setting-row glass">
+              <div class="k">语义检索（向量化）</div>
+              <div class="v" id="kbEmbedText">—</div>
+            </div>
+            <div class="kb-list" id="kbList">
+              <div class="market-hint">上传文档后，对话时会自动检索相关片段注入上下文；启动内置 Ollama 并下载 embedding 模型可启用语义检索</div>
             </div>
           </div>
           <div class="set-panel" data-panel="about">

@@ -759,7 +759,6 @@
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelector('.view[data-view="' + b.dataset.view + '"]').classList.add('active');
     if (b.dataset.view === 'history') renderHistory(document.getElementById('histSearch').value);
-    if (b.dataset.view === 'knowledge') refreshKb();
   }));
   document.getElementById('collapseBtn').addEventListener('click', () => { const s = document.getElementById('sidebar'); s.classList.toggle('collapsed'); document.getElementById('collapseBtn').innerHTML = s.classList.contains('collapsed') ? '&#8250;' : '&#8249;'; });
   document.getElementById('modeSelect').addEventListener('change', e => setMode(e.target.value));
@@ -950,15 +949,36 @@
   document.getElementById('mcpSearchBtn').addEventListener('click', doMcpSearch);
   document.getElementById('mcpSearch').addEventListener('keydown', e => { if (e.key === 'Enter') doMcpSearch(); });
 
-  // ---- web search (DuckDuckGo 免 key / Bing API) ----
+  // ---- web search (多引擎：免 key 抓取 + 需 key API) ----
+  function currentSearchEngine() { return document.getElementById('searchProvider').value; }
+  function searchKeyStorageKey(provider) { return 'dsh-search-key-' + provider; }
+  function persistSearchKey() {
+    try { localStorage.setItem(searchKeyStorageKey(currentSearchEngine()), document.getElementById('searchApiKey').value); } catch (e) {}
+  }
+  function updateSearchEngineUi() {
+    const p = currentSearchEngine();
+    const needsKey = ['bing', 'google', 'brave', 'tavily', 'serper'].includes(p);
+    document.getElementById('searchKeyRow').style.display = needsKey ? '' : 'none';
+    document.getElementById('searchCxRow').style.display = (p === 'google') ? '' : 'none';
+    const keyEl = document.getElementById('searchApiKey');
+    keyEl.value = '';
+    try { keyEl.value = localStorage.getItem(searchKeyStorageKey(p)) || ''; } catch (e) {}
+    const label = document.querySelector('#searchProvider option:checked');
+    keyEl.placeholder = needsKey ? ('输入 ' + (label ? label.textContent : p) + ' 的 API Key') : '';
+  }
+  document.getElementById('searchProvider').addEventListener('change', updateSearchEngineUi);
+  document.getElementById('searchApiKey').addEventListener('input', persistSearchKey);
+  document.getElementById('searchCx').addEventListener('input', () => { try { localStorage.setItem('dsh-search-cx', document.getElementById('searchCx').value); } catch (e) {} });
   function doWebSearch() {
     const q = document.getElementById('webSearchInput').value.trim();
     if (!q) { toast('请输入搜索关键词'); return; }
-    const provider = document.getElementById('searchProvider').value;
+    const provider = currentSearchEngine();
+    persistSearchKey();
     const apiKey = document.getElementById('searchApiKey').value.trim();
+    const cx = document.getElementById('searchCx').value.trim();
     const box = document.getElementById('searchResults');
     box.innerHTML = '<div class="market-hint">搜索中…</div>';
-    Backend.invoke('search', { query: q, count: 8, provider, apiKey }).then(m => {
+    Backend.invoke('search', { query: q, count: 8, provider, apiKey, cx }).then(m => {
       let items = [];
       try { items = typeof m.items === 'string' ? JSON.parse(m.items) : (m.items || []); } catch (e) {}
       renderSearchResults(items, m.error);
@@ -980,11 +1000,25 @@
   document.getElementById('webSearchBtn').addEventListener('click', doWebSearch);
   document.getElementById('webSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') doWebSearch(); });
 
-  // ---- knowledge base (per-group, local keyword retrieval) ----
+  // ---- knowledge base (per-group, 向量语义 + 关键词兜底) ----
   function activeGroupName() { return (groups.find(g => g.id === activeGroupId) || {}).name || '默认分组'; }
+  async function refreshKbEmbedStatus() {
+    const el = document.getElementById('kbEmbedText');
+    if (!el) return;
+    try {
+      const r = await Backend.invoke('ollama-status');
+      if (!r.installed) { el.textContent = '未安装内置 Ollama（当前为关键词检索）'; return; }
+      if (!r.running) { el.textContent = 'Ollama 未启动（当前为关键词检索）'; return; }
+      let models = [];
+      try { const d = JSON.parse(r.models || '[]'); models = d.models || []; } catch (e) {}
+      const emb = models.find(m => /nomic-embed|bge-|mxbai|all-minilm|embed/i.test(m.name || ''));
+      el.textContent = emb ? ('已就绪：' + emb.name) : '已启动但无 embedding 模型（可下载 nomic-embed-text / bge-m3 启用语义检索）';
+    } catch (e) { el.textContent = '—'; }
+  }
   async function refreshKb() {
     const gname = document.getElementById('kbGroupName');
     if (gname) gname.textContent = activeGroupName();
+    refreshKbEmbedStatus();
     const box = document.getElementById('kbList');
     try {
       const m = await Backend.invoke('kb-list', { groupId: String(activeGroupId) });
@@ -1541,10 +1575,13 @@
   } catch (e) {}
   setOptToggle(document.getElementById('ghToggle'), ghMirrorEnabled);
   renderGhMirrors();
+  try { document.getElementById('searchCx').value = localStorage.getItem('dsh-search-cx') || ''; } catch (e) {}
+  updateSearchEngineUi();
   renderModeSelect(); renderWorkmodes(); renderSkills(); renderGroupTabs(); renderTabs(); renderMsgs(); renderHistory(''); applyCtxBar();
   document.querySelectorAll('.set-tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.set-tab').forEach(x => x.classList.toggle('active', x === t));
     document.querySelectorAll('.set-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === t.dataset.tab));
+    if (t.dataset.tab === 'knowledge') refreshKb();
   }));
   // 应用内快捷键：Ctrl+N 新会话 / Ctrl+W 关标签 / Ctrl+, 设置 / Ctrl+1..4 切换视图
   document.addEventListener('keydown', e => {
@@ -1557,7 +1594,7 @@
     else if (k === '2') { e.preventDefault(); switchView('history'); }
     else if (k === '3') { e.preventDefault(); switchView('skills'); }
     else if (k === '4') { e.preventDefault(); switchView('mcp'); }
-    else if (k === '5') { e.preventDefault(); switchView('knowledge'); refreshKb(); }
+    else if (k === '5') { e.preventDefault(); switchView('settings'); const t = document.querySelector('.set-tab[data-tab="knowledge"]'); if (t) t.click(); }
   });
   try { const saved = localStorage.getItem('dsh-bg'); if (saved) setCustomBg(saved); } catch(e){}
 
