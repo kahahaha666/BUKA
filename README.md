@@ -18,13 +18,16 @@ DeepSeek Harness（`@deepseek-ai/dsh`）本身是一个命令行工具。本项�
 
 ## 功能特性
 
-- 会话：多标签页 + 历史（`session.list` / `session.history`，含自动压缩 shadow 处理）
+- 会话：多标签页 + 历史（`session.list` / `session.history`，含自动压缩 shadow 处理）+ 分组 project
 - 技能（`skill.list`）、工作方式预设（`agentPreset.list` → `session.create`）、模型选择器（按供应商分组，每会话独立）
+- 网络搜索：9 个引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 API key：Bing / Google / Brave / Tavily / Serper）
+- 本地知识库：按分组隔离，Ollama embedding 向量语义检索 + 关键词兜底，对话自动注入相关片段（RAG）
 - 底部输入框：附件(+)/联网(地球)/深度思考(大脑)/OCR(扫描) + 模型下拉 + 发送
-- 深度思考（`reasoningEffort`）、联网（软开关）、权限（`settings.update`）
+- 深度思考（`reasoningEffort`）、权限（`settings.update`）
 - 上下文用量条 + 自动压缩卡片（查看 / 复制 / 下载精简内容）
-- 内置 OCR、内置 Ollama（下载 / 启动 / 拉取模型）
+- 内置 OCR、内置 Ollama（下载 / 启动 / 拉取模型 / embedding）
 - 多任务下载管理器（弹窗查看任务列表）
+- GitHub 加速：设置里配置加速源（多选 fallback），所有 GitHub 下载走加速
 - 更新 harness（`npm install -g @deepseek-ai/dsh@latest`）+ 版本显示
 - 无边框窗口：拖动缩放、置顶、双击标题栏最大化、自定义背景（含裁切）、折射玻璃
 
@@ -44,13 +47,19 @@ DeepSeek Harness（`@deepseek-ai/dsh`）本身是一个命令行工具。本项�
 .
 ├── src/
 │   └── dsh-gui/            # C# 源码（WinForms + WebView2 后端桥）
-│       ├── Program.cs       #   窗口 + WebView2 + 消息桥 + 所有后端能力
+│       ├── Program.cs       #   窗口 + WebView2 装配（薄壳）
+│       ├── MessageRouter.cs #   前端消息路由到各后端能力
 │       ├── HarnessBackend.cs#   spawn `dsh web` 并代理 RPC + WS 事件流
-│       ├── OllamaManager.cs #   内置 Ollama（独立目录/端口/下载/模型拉取）
+│       ├── OllamaManager.cs #   内置 Ollama（独立目录/端口/下载/拉模型/embedding）
 │       ├── DownloadManager.cs#  多任务下载模块
+│       ├── SkillMarket.cs   #   skill/MCP 市场（GitHub 搜索/下载/安装）
+│       ├── GitHubMirror.cs  #   GitHub 加速镜像（统一模块 + 测速）
+│       ├── WebSearch.cs     #   9 引擎网络搜索
+│       ├── KnowledgeBase.cs #   本地知识库（向量语义 + 关键词）
+│       ├── Log.cs / NativeMethods.cs
 │       ├── dsh-gui.csproj
 │       ├── icon.ico
-│       └── ui/index.html    #   整个界面（单文件 HTML/CSS/JS）
+│       └── ui/  index.html + styles.css + app.js
 ├── scripts/
 │   ├── build.ps1            # 一键构建（发布到 dist/）
 │   └── make_icon.ps1        # 从图片生成图标（白底 → 透明 → .ico）
@@ -102,13 +111,12 @@ dsh-gui.exe --screenshot path.png
 ## 路线图
 
 1. 视觉读图：内置 Ollama 视觉模型（llama3.2-vision / qwen2.5vl）接图片 + 提示词，真正理解图片
-2. 知识库（RAG）：传文档让 agent 检索回答（RAGFlow / Dify / ChromaDB）
-3. Project 分组：多对话归组，知识库也能建 project
-4. Skill / MCP 市场：从魔搭（ModelScope）/ GitHub 搜索下载，复用 DownloadManager
-5. 多搜索引擎可选：Google / Bing / 百度等（harness `ctx.web` 多 provider）
-6. 模型拉取（`ollama pull`）做成可暂停 / 取消的下载任务
+2. 知识库进阶：PDF / Word 文档解析、更智能的分块排序（当前 txt/md + 向量/关键词检索）
+3. Skill / MCP 市场：接入魔搭（ModelScope）等国内源（当前仅 GitHub）
+4. 模型拉取（`ollama pull`）做成可暂停 / 取消的下载任务
+5. MCP 一键配置并启动（受 dsh 版本限制）
 
-> 所有下载必须走国内镜像（见 `OllamaManager.BuildGithubMirrors`，gh-proxy 系）。
+> GitHub 加速已内置：设置 → 通用 → GitHub 加速，配置加速源后所有下载走镜像（多选自动 fallback）。
 
 ## 致谢
 

@@ -1,7 +1,7 @@
 # DeepSeek Harness GUI（dsh-gui）交接文档
 
 > 给下一个接续开发 Agent 的说明。读完即可无缝继续。
-> 最近一次更新：完成「规范化改造 + skill/MCP 市场 + 供应商接入 + 分组」之后。
+> 最近一次更新：完成「知识库向量语义检索 + 9 引擎搜索 + GitHub 加速 + 搜索/知识库移入设置」之后。
 
 ## 一、项目是什么
 
@@ -16,16 +16,19 @@ WebSocket 事件流，前端用 WebView2 的 postMessage 与 C# 通信。
 ```
 E:\BUKA\
 ├── src\dsh-gui\
-│   ├── Program.cs          入口 + 窗口装配（薄壳，~150 行）
-│   ├── MessageRouter.cs    消息路由 + OCR/更新/版本/供应商配置（~500 行，偏大）
+│   ├── Program.cs          入口 + 窗口装配（薄壳，~177 行）
+│   ├── MessageRouter.cs    消息路由 + OCR/更新/版本/供应商/搜索/知识库/加速（~700 行，偏大）
 │   ├── NativeMethods.cs    P/Invoke + 窗口常量
 │   ├── Log.cs              文件日志（%LocalAppData%\dsh-gui\logs\，按天滚动）
 │   ├── HarnessBackend.cs   spawn dsh web + RPC 代理 + WS 事件流 + stdout/stderr 排空
-│   ├── OllamaManager.cs    内置 Ollama（端口 11435，独立目录）
+│   ├── OllamaManager.cs    内置 Ollama（端口 11435，独立目录；含 EmbedAsync/PickEmbeddingModelAsync）
 │   ├── DownloadManager.cs  多任务下载（多镜像/断点续传/暂停/清理）
-│   ├── SkillMarket.cs      skill/MCP 市场（GitHub 搜索/下载/安装）
+│   ├── SkillMarket.cs      skill/MCP 市场（GitHub 搜索/下载/安装，走 GitHubMirror 加速）
+│   ├── GitHubMirror.cs     GitHub 加速统一模块（Build 候选列表 + TestAsync 测速）
+│   ├── WebSearch.cs        9 引擎网络搜索（免 key 抓取 + 需 key API）
+│   ├── KnowledgeBase.cs    本地知识库（向量语义 + 关键词兜底，索引存 index.json）
 │   ├── dsh-gui.csproj      TFM=net8.0-windows10.0.19041.0，发布 index.html/styles.css/app.js
-│   └── ui\ index.html(结构) + styles.css + app.js(~1300 行)
+│   └── ui\ index.html(结构) + styles.css + app.js(~1630 行)
 ├── scripts\  build.ps1 / make_icon.ps1
 ├── docs\     HANDOFF.md（本文件）/ LEGACY-HANDOFF.md（已过时，仅供考古）
 └── dist\     发布产物（桌面快捷方式指向这里）
@@ -39,7 +42,11 @@ E:\BUKA\
 - **模型供应商**：内置 37 家（见第四节）+ 自定义 OpenAI 格式/本地部署 + 自动获取模型 + 测试链接 + 每会话独立切换（`session.selectModel`，切换后上下文保留）
 - **技能市场**：GitHub 搜索/下载/安装（`~/.dsh/skills/`）
 - **MCP 市场**：GitHub 搜索/下载（`~/.dsh/mcp-servers/`，仅下载，未接入运行）
-- 内置 OCR（Windows.Media.Ocr）、内置 Ollama（下载/启动/拉模型）、多任务下载管理器
+- **GitHub 加速**：设置→通用→GitHub 加速，可开关/多选预设/自定义源/测试；所有 GitHub 下载（Ollama/技能/MCP）走多镜像 fallback（`GitHubMirror.cs`）
+- **网络搜索**：9 引擎（免 key：DuckDuckGo / Bing 网页版 / 百度 / 搜狗；需 key：Bing / Google / Brave / Tavily / Serper），key 按引擎存 localStorage，Google 额外 cx 字段
+- **本地知识库**：按分组隔离（`~/.dsh/knowledge/<groupId>/`），Ollama embedding 向量语义 + 关键词兜底，对话自动注入片段（RAG）
+- 内置 OCR（Windows.Media.Ocr）、内置 Ollama（下载/启动/拉模型/embedding）、多任务下载管理器
+- 界面：搜索/知识库从左侧导航移入设置（新增「搜索」「知识库」两个 tab），左侧只剩 对话/历史/技能/MCP/设置
 - 窗口：无边框拖动缩放、置顶钉、双击最大化、自定义背景（含按比例裁切）
 - 规范化：命名空间 DshGui、Log 日志、DownloadTask IDisposable + 任务清理、XSS 修复（safeUrl）
 
@@ -112,12 +119,11 @@ deepseek-official、openai、anthropic、google、google-vertex、mistral、groq
 
 1. **MCP 一键配置并启动**（受 dsh 版本限制，见第四节，等 dsh 更新）
 2. **背景折射效果**（当前是毛玻璃 blur，用户要苹果式透明折射；真·全透明需窗口级 Per-Pixel Alpha，纯 CSS 做不到）
-3. **去掉左侧小图标**（index.html sidebar 的 nav-item 里 svg）
-4. **本地 3-4B OCR 模型 + 魔搭 ModelScope 联动下载**（当前是 Windows.Media.Ocr 系统 OCR）
-5. **搜索引擎可选**（联网目前是软开关=提示词，harness `ctx.web` 支持多 provider）
-6. **知识库**（无任何 RAG/知识库代码）
-7. **权限细粒度**（当前只有 只读/工作区可写/全允许 三档，缺"仅该目录"）
-8. **致谢补全**（设置页已有"致谢与出处"，但未逐项注明借用出处链接）
+3. **去掉左侧小图标**（index.html sidebar 的 nav-item 里 svg，用户要求去掉）
+4. **本地 3-4B OCR 模型 + 魔搭 ModelScope 联动下载**（当前是 Windows.Media.Ocr 系统 OCR；Ollama 视觉 OCR 需手动下 vision 模型）
+5. **知识库进阶**：PDF / Word 文档解析、更智能的分块排序（当前 txt/md + 向量/关键词检索，向量化依赖内置 Ollama embedding 模型）
+6. **权限细粒度**（当前只有 只读/工作区可写/全允许 三档，缺"仅该目录"）
+7. **致谢补全**（设置页已有"致谢与出处"，但未逐项注明借用出处链接）
 
 ## 六、构建 / 运行 / 调试
 
@@ -143,7 +149,9 @@ dotnet publish src\dsh-gui\dsh-gui.csproj -c Release -r win-x64 --self-contained
 6. 内置 Ollama 用端口 11435 + 独立 OLLAMA_MODELS，别碰 11434（用户自带的）
 7. `ollama-status` 不要自动启动 Ollama
 8. 下载断点续传按 4MB 块粒度，暂停时正在下的块会重下
-9. 国内 GitHub 镜像（gh-proxy 系）会失效，全挂改 `OllamaManager.BuildGithubMirrors`
+9. 国内 GitHub 加速源（gh-proxy 系）会失效，全挂时去 设置→通用→GitHub 加速 里换源/加自定义源即可，无需改代码（统一走 `GitHubMirror.cs`）
 10. GitHub 未认证搜索限速 10 次/分钟，命中 403 给友好提示
 11. 构建有 1 个警告 MSB3277（WindowsBase 4.0/5.0 冲突，来自 WebView2 的 Wpf 引用，无害）
 12. 两个 dsh web 实例共享 `~/.dsh` 会话存储（GUI 的和 agent 自己的），属预期
+13. 免 key 搜索引擎（百度/搜狗/Bing 网页版）是抓 HTML 解析，反爬严、页面结构常变，失效时优先换 API 引擎或改 `WebSearch.cs` 对应解析规则
+14. 知识库向量化依赖内置 Ollama 已启动且有 embedding 模型（nomic-embed-text / bge-m3），否则自动回退关键词检索；大文档最多向量化前 300 块，避免卡死
