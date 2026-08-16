@@ -37,11 +37,11 @@
         </select>
       </div>
       <nav class="nav">
-        <button class="nav-item active" data-view="chat"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span><span class="label">对话</span></button>
-        <button class="nav-item" data-view="history"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span class="label">历史</span></button>
-        <button class="nav-item" data-view="skills"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="label">技能</span></button>
-        <button class="nav-item" data-view="mcp"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V2M15 7V2M6 7h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V7Z"/><path d="M12 17v5"/></svg></span><span class="label">MCP</span></button>
-        <button class="nav-item" data-view="settings"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span class="label">设置</span></button>
+        <button class="nav-item active" data-view="chat"><span class="label">对话</span></button>
+        <button class="nav-item" data-view="history"><span class="label">历史</span></button>
+        <button class="nav-item" data-view="skills"><span class="label">技能</span></button>
+        <button class="nav-item" data-view="mcp"><span class="label">MCP</span></button>
+        <button class="nav-item" data-view="settings"><span class="label">设置</span></button>
       </nav>
     </aside>
 
@@ -144,9 +144,9 @@
             <div class="setting-row glass"><div class="k">工作目录</div><div class="v">D:\Kahahaha\Documents\123</div></div>
             <div class="sec-label">权限</div>
             <div class="setting-row glass"><div class="k">默认权限（对新会话生效）</div>
-              <select id="permSelect" class="mode-select" style="width:auto">
+              <select id="permSelect" class="mode-select" style="width:auto" title="workspace-write = 仅当前工作目录可写；dsh 沙箱共三档，无更细粒度">
                 <option value="read-only">只读</option>
-                <option value="workspace-write">工作区可写</option>
+                <option value="workspace-write">仅工作目录可写</option>
                 <option value="danger-full-access">全允许</option>
               </select>
             </div>
@@ -288,7 +288,15 @@
               <span class="v" id="updateStatus">—</span>
             </div>
             <div class="sec-label">致谢</div>
-            <div class="setting-row glass"><div class="k">致谢与出处</div><div class="v" style="white-space:normal;text-align:right;max-width:62%;line-height:1.7">本软件基于 <b>DeepSeek Harness</b>（@deepseek-ai/dsh）、<b>.NET 8</b> 与 <b>Microsoft WebView2</b> 构建。后续计划引入并致谢的开源项目：<b>Ollama</b>、<b>PaddleOCR / MiniCPM-V</b>、<b>ModelScope（魔搭）</b>、<b>SearXNG</b>、<b>RAGFlow / Dify</b>、<b>MCP Registry</b>。</div></div>
+            <div class="setting-row glass"><div class="k">致谢与出处</div><div class="v" style="white-space:normal;text-align:right;max-width:62%;line-height:1.9">
+              本软件基于以下开源项目构建：<br>
+              <a href="https://www.npmjs.com/package/@deepseek-ai/dsh" target="_blank" style="color:#9ecbff">DeepSeek Harness</a>（@deepseek-ai/dsh）· AI 引擎<br>
+              <a href="https://dotnet.microsoft.com/" target="_blank" style="color:#9ecbff">.NET 8</a> · 运行时<br>
+              <a href="https://learn.microsoft.com/microsoft-edge/webview2/" target="_blank" style="color:#9ecbff">Microsoft WebView2</a> · 内嵌浏览器<br>
+              <a href="https://ollama.com/" target="_blank" style="color:#9ecbff">Ollama</a> · 本地模型<br>
+              <a href="https://github.com/UglyToad/PdfPig" target="_blank" style="color:#9ecbff">UglyToad.PdfPig</a> · PDF 文本解析<br><br>
+              后续计划引入：PaddleOCR / MiniCPM-V、ModelScope（魔搭）、SearXNG、RAGFlow / Dify、MCP Registry
+            </div></div>
           </div>
         </div>
       </section>

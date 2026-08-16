@@ -505,8 +505,10 @@
     if (finalText) textSeg(l).text = finalText;
     schedulePaint(l);
   }
+  const toolCalls = new Map();   // callId -> { name, args }，供审批卡片关联展示具体动作
   function handleToolCall(conv, data) {
     const l = ensureLive(conv);
+    if (data.callId) toolCalls.set(data.callId, { name: data.name, args: data.arguments });
     appendSeg(l, { role:'tool', kind:'tool', name:data.name, args:data.arguments, callId:data.callId, output:'', error:false, done:false, start:Date.now() });
     const box = document.getElementById('chatMsgs'); box.scrollTop = box.scrollHeight;
   }
@@ -560,9 +562,18 @@
     const box = document.getElementById('chatMsgs');
     const card = document.createElement('div'); card.className = 'msg ai';
     const reason = f.reason ? ('<div class="approval-reason">' + esc(f.reason) + '</div>') : '';
+    // 通过 callId 关联已呈现的工具卡片，展示具体要执行的动作（参数）
+    const tc = f.callId ? toolCalls.get(f.callId) : null;
+    let argsHtml = '';
+    if (tc && tc.args != null) {
+      try {
+        const argText = typeof tc.args === 'string' ? tc.args : JSON.stringify(tc.args, null, 2);
+        argsHtml = '<div class="approval-args"><div class="approval-args-title">要执行的操作：</div><pre>' + esc(String(argText).slice(0, 800)) + '</pre></div>';
+      } catch (e) {}
+    }
     card.innerHTML =
       '<div class="md"><p><strong>🔐 需要你的授权</strong></p>' +
-      '<p>工具「' + esc(f.toolName || '未知工具') + '」请求执行。</p>' + reason +
+      '<p>工具「' + esc(f.toolName || '未知工具') + '」请求执行。</p>' + argsHtml + reason +
       '<div class="approval-actions">' +
       '<button class="glass-btn primary" data-outcome="allowed-once">允许</button>' +
       '<button class="glass-btn danger" data-outcome="rejected">拒绝</button>' +
@@ -799,6 +810,10 @@
   }
 
   // ---- sidebar ----
+  document.querySelectorAll('.nav-item').forEach(n => {
+    const lbl = n.querySelector('.label');
+    n.setAttribute('data-short', (lbl ? lbl.textContent : n.textContent).trim().charAt(0));
+  });
   document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active')); b.classList.add('active');
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
