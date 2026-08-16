@@ -96,7 +96,11 @@ static class Program
 
             try
             {
-                await wv.EnsureCoreWebView2Async(null);
+                // 指定 userDataFolder 到 LocalAppData，避免在 exe 目录（安装目录）创建 .WebView2 文件夹
+                var userDataFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "dsh-gui", "webview2");
+                var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, null);
+                await wv.EnsureCoreWebView2Async(env);
                 var core = wv.CoreWebView2;
                 core.Settings.AreDevToolsEnabled = false;
 

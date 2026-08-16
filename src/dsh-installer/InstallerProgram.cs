@@ -69,7 +69,11 @@ static class InstallerProgram
 
             try
             {
-                await _wv.EnsureCoreWebView2Async(null);
+                // 指定 userDataFolder 到 LocalAppData，避免在 exe 所在目录（如桌面）创建 .WebView2 文件夹
+                var userDataFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BUKA", "webview2-installer");
+                var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, null);
+                await _wv.EnsureCoreWebView2Async(env);
                 var core = _wv.CoreWebView2;
                 core.Settings.AreDevToolsEnabled = false;
                 core.WebMessageReceived += (s2, e2) =>
@@ -201,10 +205,10 @@ static class InstallerProgram
             var t = root.TryGetProperty("t", out var te) ? te.GetString() : null;
             switch (t)
             {
-                case "get-info": HandleGetInfo(); return;
+                case "get-info": HandleGetInfo(root); return;
                 case "select-dir": HandleSelectDir(root); return;
                 case "install": HandleInstall(root); return;
-                case "uninstall": HandleUninstall(); return;
+                case "uninstall": HandleUninstall(root); return;
                 case "launch": HandleLaunch(root); return;
             }
         }
@@ -221,15 +225,17 @@ static class InstallerProgram
 
     // ---------- 处理器 ----------
 
-    static void HandleGetInfo()
+    static void HandleGetInfo(JsonElement root)
     {
+        var id = GetId(root);
         var def = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), APP_NAME);
         var installed = GetInstallDir();
-        Post(new { t = "info", defaultDir = def, installedDir = installed, arch = RuntimeInformation.ProcessArchitecture.ToString() });
+        Post(new { t = "info", id, defaultDir = def, installedDir = installed, arch = RuntimeInformation.ProcessArchitecture.ToString() });
     }
 
     static void HandleSelectDir(JsonElement root)
     {
+        var id = GetId(root);
         using var dlg = new FolderBrowserDialog
         {
             Description = "选择 BUKA 安装目录",
@@ -237,19 +243,24 @@ static class InstallerProgram
                 ? c.GetString() : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), APP_NAME),
         };
         if (dlg.ShowDialog(_form) == DialogResult.OK)
-            Post(new { t = "dir-selected", dir = dlg.SelectedPath });
+            Post(new { t = "dir-selected", id, dir = dlg.SelectedPath });
     }
 
     static void HandleInstall(JsonElement root)
     {
+        var id = GetId(root);
         var dir = root.GetProperty("dir").GetString();
+        if (string.IsNullOrWhiteSpace(dir))
+        {
+            Post(new { t = "install-done", id, ok = false, error = "请选择安装目录" });
+            return;
+        }
         var desktopIcon = root.TryGetProperty("desktopIcon", out var di) && di.ValueKind == JsonValueKind.True;
         var startMenu = root.TryGetProperty("startMenu", out var sm) && sm.ValueKind == JsonValueKind.True;
         _ = Task.Run(() =>
         {
             try
             {
-                EnsureWebView2();
                 Directory.CreateDirectory(dir);
                 ExtractPayload(dir);
                 var exe = Path.Combine(dir, "dsh-gui.exe");
@@ -258,17 +269,18 @@ static class InstallerProgram
                 if (desktopIcon) CreateShortcut(exe, DesktopPath(APP_NAME + ".lnk"));
                 if (startMenu) CreateShortcut(exe, StartMenuPath(APP_NAME + ".lnk"));
                 SetInstallDir(dir);
-                Post(new { t = "install-done", ok = true, exe });
+                Post(new { t = "install-done", id, ok = true, exe });
             }
             catch (Exception ex)
             {
-                Post(new { t = "install-done", ok = false, error = ex.Message });
+                Post(new { t = "install-done", id, ok = false, error = ex.Message });
             }
         });
     }
 
-    static void HandleUninstall()
+    static void HandleUninstall(JsonElement root)
     {
+        var id = GetId(root);
         _ = Task.Run(() =>
         {
             try
@@ -281,17 +293,18 @@ static class InstallerProgram
                 try { File.Delete(DesktopPath(APP_NAME + ".lnk")); } catch { }
                 try { File.Delete(StartMenuPath(APP_NAME + ".lnk")); } catch { }
                 ClearInstallDir();
-                Post(new { t = "uninstall-done", ok = true });
+                Post(new { t = "uninstall-done", id, ok = true });
             }
             catch (Exception ex)
             {
-                Post(new { t = "uninstall-done", ok = false, error = ex.Message });
+                Post(new { t = "uninstall-done", id, ok = false, error = ex.Message });
             }
         });
     }
 
     static void HandleLaunch(JsonElement root)
     {
+        var id = GetId(root);
         var exe = root.GetProperty("exe").GetString();
         try
         {
@@ -304,9 +317,12 @@ static class InstallerProgram
         }
         catch (Exception ex)
         {
-            Post(new { t = "launch-done", ok = false, error = ex.Message });
+            Post(new { t = "launch-done", id, ok = false, error = ex.Message });
         }
     }
+
+    static string GetId(JsonElement root)
+        => root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() : null;
 
     // ---------- 安装核心 ----------
 
