@@ -34,6 +34,10 @@ class HarnessBackend : IDisposable
 
     static string ResolveNode()
     {
+        // 优先用打包内的便携 node（自包含，零依赖）
+        var bundled = Path.Combine(AppContext.BaseDirectory, "node", "node.exe");
+        if (File.Exists(bundled)) return bundled;
+        // 回退到系统安装的 node
         foreach (var pf in new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
@@ -49,6 +53,10 @@ class HarnessBackend : IDisposable
 
     static string ResolveDshBin()
     {
+        // 优先用打包内的 harness（自包含，零依赖）
+        var bundled = Path.Combine(AppContext.BaseDirectory, "dsh", "lib", "bin.js");
+        if (File.Exists(bundled)) return bundled;
+        // 回退到 npm 全局安装的 harness
         var npm = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm");
         var bin = Path.Combine(npm, "node_modules", "@deepseek-ai", "dsh", "lib", "bin.js");

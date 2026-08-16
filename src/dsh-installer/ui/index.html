@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUKA 安装程序</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="backdrop" id="backdrop"><i></i><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="titlebar">
+    <span class="brand">BUKA 安装程序</span>
+    <div class="win-controls">
+      <button class="win-btn" onclick="winCmd('minimize')">&#8211;</button>
+      <button class="win-btn close" onclick="winCmd('close')">&#10005;</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="logo-wrap">
+      <div class="logo">BUKA</div>
+      <div class="logo-sub">液态玻璃 AI 桌面客户端</div>
+    </div>
+
+    <div class="card glass">
+      <div class="field">
+        <label>安装目录</label>
+        <div class="dir-row">
+          <input type="text" id="dir" readonly>
+          <button class="glass-btn" id="browse">浏览…</button>
+        </div>
+      </div>
+
+      <div class="opts">
+        <label class="opt"><input type="checkbox" id="desktopIcon" checked> 创建桌面快捷方式</label>
+        <label class="opt"><input type="checkbox" id="startMenu" checked> 创建开始菜单</label>
+      </div>
+
+      <div class="info-line" id="info">架构：--</div>
+
+      <div class="progress" id="progress" style="display:none">
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="ptext" id="ptext">正在安装…</div>
+      </div>
+
+      <button class="install-btn" id="install">安装</button>
+      <button class="uninstall-btn" id="uninstall" style="display:none">卸载 BUKA</button>
+    </div>
+  </main>
+</div>
+<script src="installer.js"></script>
+</body>
+</html>

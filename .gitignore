@@ -30,6 +30,10 @@ yarn-error.log*
 !.env.example
 *.local
 
+# ---- 打包临时产物（Node zip 等可重新下载）----
+tools/
+publish/
+
 # ---- OS cruft ----
 Thumbs.db
 Desktop.ini
