@@ -1103,9 +1103,7 @@
     } catch (e) { toast('删除失败：' + e.message); }
   }
   document.getElementById('kbUploadBtn').addEventListener('click', () => document.getElementById('kbFileInput').click());
-  document.getElementById('kbFileInput').addEventListener('change', async e => {
-    const files = [...e.target.files];
-    e.target.value = '';
+  async function uploadKbFiles(files) {
     for (const f of files) {
       if (f.size > 20 * 1024 * 1024) { toast('「' + f.name + '」超过 20MB，已跳过'); continue; }
       try {
@@ -1129,7 +1127,13 @@
       } catch (err) { toast('上传失败：' + err.message); }
     }
     refreshKb();
-  });
+  }
+  document.getElementById('kbFileInput').addEventListener('change', e => { uploadKbFiles([...e.target.files]); e.target.value = ''; });
+  const kbDrop = document.getElementById('kbDropzone');
+  kbDrop.addEventListener('dragover', e => { e.preventDefault(); kbDrop.classList.add('over'); });
+  kbDrop.addEventListener('dragleave', () => kbDrop.classList.remove('over'));
+  kbDrop.addEventListener('drop', e => { e.preventDefault(); kbDrop.classList.remove('over'); if (e.dataTransfer.files.length) uploadKbFiles([...e.dataTransfer.files]); });
+  kbDrop.addEventListener('click', () => document.getElementById('kbFileInput').click());
   // 知识库试搜预览
   async function doKbSearch() {
     const q = document.getElementById('kbSearchInput').value.trim();
