@@ -245,11 +245,16 @@
   .market-hint { font-size: 12px; color: var(--text-dim); padding: 10px 2px; }
   .search-results { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
   .search-item { display: block; padding: 12px 14px; border-radius: 14px; text-decoration: none; color: var(--text); }
-  .search-item .nm { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+  .search-item .nm { display: block; font-weight: 700; font-size: 13.5px; margin-bottom: 4px; color: var(--text); text-decoration: none; }
+  .search-item .nm:hover { color: var(--accent); }
   .search-item .url { font-size: 11px; color: var(--accent); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .search-item .sn { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .search-item .send-btn { margin-top: 8px; }
   .search-item:hover { background: rgba(255,255,255,.08); }
   .kb-list { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+  .kb-search-results { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+  .kb-search-results .kb-item .nm { white-space: normal; }
+  .kb-search-results .kb-item .md { white-space: pre-wrap; line-height: 1.5; max-height: 200px; overflow: auto; }
   .kb-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; }
   .kb-item .info { flex: 1 1 auto; min-width: 0; }
   .kb-item .nm { font-weight: 700; font-size: 13px; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

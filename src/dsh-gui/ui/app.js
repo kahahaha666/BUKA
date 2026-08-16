@@ -22,7 +22,7 @@
         else if (m.t === 'ollama-progress') { const h = progressHandlers.get(m.id); if (h) h(m.msg); }
         else if (m.t === 'dl-list') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
         else if (m.t === 'dl-update') { handleDlUpdate(m.task); }
-        else if (m.t === 'search' || m.t === 'skill-search' || m.t === 'skill-install' || m.t === 'mcp-search' || m.t === 'mcp-install' || m.t === 'provider-save' || m.t === 'provider-discover' || m.t === 'kb-list' || m.t === 'kb-upload' || m.t === 'kb-delete' || m.t === 'kb-search' || m.t === 'github-test') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
+        else if (m.t === 'search' || m.t === 'skill-search' || m.t === 'skill-install' || m.t === 'mcp-search' || m.t === 'mcp-install' || m.t === 'provider-save' || m.t === 'provider-discover' || m.t === 'kb-list' || m.t === 'kb-upload' || m.t === 'kb-delete' || m.t === 'kb-search' || m.t === 'github-test' || m.t === 'file-extract' || m.t === 'secret-encrypt' || m.t === 'secret-decrypt' || m.t === 'backup-export' || m.t === 'backup-import') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
       });
     }
     return {
@@ -604,6 +604,9 @@
           }
         } catch (e) {}
       }
+      // 附件文字（PDF / Word / 文本文件）注入上下文
+      const docTexts = (atts || []).filter(a => !a.isImg && a.text).map(a => '【附件：' + a.name + '】\n' + a.text);
+      if (docTexts.length) body = docTexts.join('\n\n') + (body ? '\n\n' + body : '');
       if (ocrEngine !== 'off' && images.length) {
         const parts = [];
         for (const img of images) {
@@ -649,7 +652,8 @@
     const box = document.getElementById('attachChips'); box.innerHTML = '';
     pendingAttachments.forEach((a, i) => {
       const c = document.createElement('div'); c.className = 'att-chip';
-      c.innerHTML = (a.isImg ? '<img src="' + a.dataUrl + '">' : '📄') + '<span class="nm">' + esc(a.name) + '</span><span class="rm" data-i="' + i + '">×</span>';
+      const status = a.extracting ? '（提取中…）' : (a.text ? '（已提取文字）' : (a.error ? '（提取失败）' : ''));
+      c.innerHTML = (a.isImg ? '<img src="' + a.dataUrl + '">' : '📄') + '<span class="nm">' + esc(a.name) + status + '</span><span class="rm" data-i="' + i + '">×</span>';
       c.querySelector('.rm').addEventListener('click', () => { pendingAttachments.splice(i, 1); renderAttachChips(); });
       box.appendChild(c);
     });
@@ -660,7 +664,30 @@
         const r = new FileReader();
         r.onload = () => { pendingAttachments.push({ name: f.name, isImg: true, dataUrl: r.result, mediaType: f.type, size: f.size }); renderAttachChips(); };
         r.readAsDataURL(f);
-      } else { pendingAttachments.push({ name: f.name, isImg: false, size: f.size }); renderAttachChips(); }
+      } else {
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        if (['pdf', 'docx', 'txt', 'md', 'markdown'].includes(ext)) {
+          const att = { name: f.name, isImg: false, size: f.size, text: null, extracting: true };
+          pendingAttachments.push(att); renderAttachChips();
+          const r = new FileReader();
+          r.onload = async () => {
+            try {
+              const base64 = String(r.result).split(',')[1] || String(r.result);
+              const m = await Backend.invoke('file-extract', { name: f.name, data: base64 });
+              att.extracting = false; att.text = m.ok ? m.text : null; att.error = m.error || '未知错误';
+              renderAttachChips();
+              toast(m.ok ? ('已提取 ' + f.name + ' 的文字') : ('提取失败：' + att.error));
+            } catch (err) {
+              att.extracting = false; att.text = null; att.error = err.message;
+              renderAttachChips();
+              toast('提取失败：' + err.message);
+            }
+          };
+          r.readAsDataURL(f);
+        } else {
+          pendingAttachments.push({ name: f.name, isImg: false, size: f.size }); renderAttachChips();
+        }
+      }
     });
   }
   document.getElementById('attachBtn').addEventListener('click', () => document.getElementById('fileInput').click());
@@ -953,7 +980,21 @@
   function currentSearchEngine() { return document.getElementById('searchProvider').value; }
   function searchKeyStorageKey(provider) { return 'dsh-search-key-' + provider; }
   function persistSearchKey() {
-    try { localStorage.setItem(searchKeyStorageKey(currentSearchEngine()), document.getElementById('searchApiKey').value); } catch (e) {}
+    const p = currentSearchEngine();
+    const v = document.getElementById('searchApiKey').value;
+    const save = val => { try { localStorage.setItem(searchKeyStorageKey(p), val); } catch (e) {} };
+    if (!v) { try { localStorage.removeItem(searchKeyStorageKey(p)); } catch (e) {} return; }
+    Backend.invoke('secret-encrypt', { value: v }).then(m => {
+      if (m.ok) save(m.value); else save(v);   // 加密失败降级明文
+    }).catch(() => save(v));
+  }
+  function loadSearchKey(p, cb) {
+    let stored = '';
+    try { stored = localStorage.getItem(searchKeyStorageKey(p)) || ''; } catch (e) {}
+    if (!stored) { cb(''); return; }
+    Backend.invoke('secret-decrypt', { value: stored }).then(m => {
+      cb(m.ok ? m.value : stored);   // 解密失败（可能是明文兜底）原样返回
+    }).catch(() => cb(stored));
   }
   function updateSearchEngineUi() {
     const p = currentSearchEngine();
@@ -962,12 +1003,12 @@
     document.getElementById('searchCxRow').style.display = (p === 'google') ? '' : 'none';
     const keyEl = document.getElementById('searchApiKey');
     keyEl.value = '';
-    try { keyEl.value = localStorage.getItem(searchKeyStorageKey(p)) || ''; } catch (e) {}
+    if (needsKey) loadSearchKey(p, v => { keyEl.value = v; });
     const label = document.querySelector('#searchProvider option:checked');
     keyEl.placeholder = needsKey ? ('输入 ' + (label ? label.textContent : p) + ' 的 API Key') : '';
   }
   document.getElementById('searchProvider').addEventListener('change', updateSearchEngineUi);
-  document.getElementById('searchApiKey').addEventListener('input', persistSearchKey);
+  document.getElementById('searchApiKey').addEventListener('change', persistSearchKey);
   document.getElementById('searchCx').addEventListener('input', () => { try { localStorage.setItem('dsh-search-cx', document.getElementById('searchCx').value); } catch (e) {} });
   function doWebSearch() {
     const q = document.getElementById('webSearchInput').value.trim();
@@ -984,16 +1025,31 @@
       renderSearchResults(items, m.error);
     }).catch(e => { box.innerHTML = '<div class="market-hint">搜索失败：' + esc(e.message) + '</div>'; });
   }
+  function sendToChat(item) {
+    const area = document.getElementById('chatInput');
+    const title = item.title || item.doc || '';
+    const url = item.url || '';
+    const text = item.snippet || item.content || '';
+    const block = (title ? '【' + title + '】' : '') + (url ? '\n' + url : '') + (text ? '\n' + text : '');
+    area.value = (area.value ? area.value + '\n\n' : '') + block.trim();
+    switchView('chat');
+    area.focus();
+    toast('已放入输入框，可编辑后发送');
+  }
   function renderSearchResults(items, error) {
     const box = document.getElementById('searchResults');
     if (error) { box.innerHTML = '<div class="market-hint">' + esc(error) + '</div>'; return; }
     if (!items.length) { box.innerHTML = '<div class="market-hint">没有搜索到结果</div>'; return; }
     box.innerHTML = '';
     items.forEach(r => {
-      const el = document.createElement('a');
+      const el = document.createElement('div');
       el.className = 'search-item glass';
-      el.href = r.url || '#'; el.target = '_blank'; el.rel = 'noopener';
-      el.innerHTML = '<div class="nm">' + esc(r.title || '') + '</div><div class="url">' + esc(r.url || '') + '</div><div class="sn">' + esc(r.snippet || '') + '</div>';
+      el.innerHTML =
+        '<a class="nm" href="' + esc(r.url || '#') + '" target="_blank" rel="noopener">' + esc(r.title || '') + '</a>' +
+        '<div class="url">' + esc(r.url || '') + '</div>' +
+        '<div class="sn">' + esc(r.snippet || '') + '</div>' +
+        '<button class="bg-btn send-btn" data-send="1">发送到会话</button>';
+      el.querySelector('[data-send]').addEventListener('click', () => sendToChat(r));
       box.appendChild(el);
     });
   }
@@ -1051,15 +1107,56 @@
     const files = [...e.target.files];
     e.target.value = '';
     for (const f of files) {
-      if (f.size > 5 * 1024 * 1024) { toast('「' + f.name + '」超过 5MB，已跳过'); continue; }
+      if (f.size > 20 * 1024 * 1024) { toast('「' + f.name + '」超过 20MB，已跳过'); continue; }
       try {
-        const content = await f.text();
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        let content;
+        if (['pdf', 'docx'].includes(ext)) {
+          const base64 = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result).split(',')[1] || String(r.result));
+            r.onerror = () => reject(new Error('读取文件失败'));
+            r.readAsDataURL(f);
+          });
+          const m = await Backend.invoke('file-extract', { name: f.name, data: base64 });
+          if (!m.ok) { toast('「' + f.name + '」解析失败：' + (m.error || '未知')); continue; }
+          content = m.text;
+        } else {
+          content = await f.text();
+        }
         await Backend.invoke('kb-upload', { groupId: String(activeGroupId), name: f.name, content });
         toast('已上传 ' + f.name);
       } catch (err) { toast('上传失败：' + err.message); }
     }
     refreshKb();
   });
+  // 知识库试搜预览
+  async function doKbSearch() {
+    const q = document.getElementById('kbSearchInput').value.trim();
+    if (!q) { toast('请输入检索关键词'); return; }
+    const box = document.getElementById('kbSearchResults');
+    box.innerHTML = '<div class="market-hint">检索中…</div>';
+    try {
+      const m = await Backend.invoke('kb-search', { groupId: String(activeGroupId), query: q, topK: 5 });
+      let items = [];
+      try { items = typeof m.items === 'string' ? JSON.parse(m.items) : (m.items || []); } catch (e) {}
+      renderKbSearchResults(items);
+    } catch (e) { box.innerHTML = '<div class="market-hint">检索失败：' + esc(e.message) + '</div>'; }
+  }
+  function renderKbSearchResults(items) {
+    const box = document.getElementById('kbSearchResults');
+    if (!items.length) { box.innerHTML = '<div class="market-hint">没有命中相关片段</div>'; return; }
+    box.innerHTML = '';
+    items.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'kb-item glass';
+      el.innerHTML = '<div class="info"><div class="nm">📄 ' + esc(r.doc || '') + ' <span style="color:var(--text-dim);font-weight:400">（相关度 ' + (r.score || 0) + '）</span></div><div class="md">' + esc(r.snippet || '') + '</div></div><button class="bg-btn" data-send="1">发送到会话</button>';
+      el.querySelector('[data-send]').addEventListener('click', () => sendToChat({ doc: r.doc, snippet: r.snippet }));
+      box.appendChild(el);
+    });
+  }
+  document.getElementById('kbSearchBtn').addEventListener('click', doKbSearch);
+  document.getElementById('kbSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') doKbSearch(); });
 
   // ---- models (llm.providers / llm.models) ----
   const PROVIDER_COLORS = ['#2b57ff','#10a37f','#d97757','#4285f4','#ff7000','#8b5cf6','#0fb6c9','#e34fa8'];
@@ -1322,6 +1419,60 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
+
+  // ---- 数据备份 / 恢复 ----
+  function collectLocalStorage() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('dsh-')) { try { data[k] = localStorage.getItem(k); } catch (e) {} }
+    }
+    return data;
+  }
+  function restoreLocalStorage(data) {
+    Object.keys(data || {}).forEach(k => {
+      if (k.startsWith('dsh-')) { try { localStorage.setItem(k, data[k]); } catch (e) {} }
+    });
+  }
+  document.getElementById('backupExport').addEventListener('click', async () => {
+    const st = document.getElementById('backupStatus');
+    st.textContent = '导出中…';
+    try {
+      const m = await Backend.invoke('backup-export', {});
+      const payload = {
+        app: 'dsh-gui', version: 1, exportedAt: new Date().toISOString(),
+        localStorage: collectLocalStorage(), knowledge: m.knowledge || {},
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'dsh-gui-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      st.textContent = '已导出';
+      toast('数据已导出');
+    } catch (e) { st.textContent = '导出失败：' + e.message; toast('导出失败：' + e.message); }
+  });
+  document.getElementById('backupImport').addEventListener('click', () => document.getElementById('backupFile').click());
+  document.getElementById('backupFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const st = document.getElementById('backupStatus');
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || data.app !== 'dsh-gui') { toast('不是有效的 BUKA 备份文件'); return; }
+      st.textContent = '导入中…';
+      if (data.localStorage) restoreLocalStorage(data.localStorage);
+      if (data.knowledge) {
+        const m = await Backend.invoke('backup-import', { knowledge: data.knowledge });
+        if (!m.ok) toast('知识库导入失败：' + (m.error || '未知'));
+      }
+      st.textContent = '已导入，建议重启软件';
+      toast('导入完成，建议重启软件生效');
+    } catch (err) { st.textContent = '导入失败：' + err.message; toast('导入失败：' + err.message); }
+  });
+
   function setOptToggle(el, on) { el.checked = on; if (el.closest('.opt-toggle')) el.closest('.opt-toggle').classList.toggle('on', on); }
   async function applyDeepThinking() {
     const conv = activeConv();

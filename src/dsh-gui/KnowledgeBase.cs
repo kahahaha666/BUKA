@@ -187,7 +187,9 @@ class KnowledgeBase
     static bool IsSupported(string f) =>
         f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ||
         f.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ||
-        f.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase);
+        f.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase) ||
+        f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ||
+        f.EndsWith(".docx", StringComparison.OrdinalIgnoreCase);
 
     static string Sanitize(string s)
     {

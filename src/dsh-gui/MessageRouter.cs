@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -96,6 +98,11 @@ class MessageRouter
                 case "kb-upload": HandleKbUpload(root); return;
                 case "kb-delete": HandleKbDelete(root); return;
                 case "kb-search": HandleKbSearch(root); return;
+                case "file-extract": HandleFileExtract(root); return;
+                case "secret-encrypt": HandleSecretEncrypt(root); return;
+                case "secret-decrypt": HandleSecretDecrypt(root); return;
+                case "backup-export": HandleBackupExport(root); return;
+                case "backup-import": HandleBackupImport(root); return;
                 default:
                     Log.Warn("未知消息类型: " + (t ?? "<null>"));
                     return;
@@ -690,6 +697,149 @@ class MessageRouter
 
         var result = await engine.RecognizeAsync(bitmap);
         return result.Text;
+    }
+
+    // ---------- 文档抽取 / DPAPI 加解密 / 数据备份 ----------
+
+    void HandleFileExtract(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var name = root.GetProperty("name").GetString();
+        var data = root.GetProperty("data").GetString();
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var bytes = Convert.FromBase64String(data ?? "");
+                var text = DocumentParser.ExtractText(name, bytes);
+                if (text == null)
+                    Post(new { t = "file-extract", id, ok = false, text = "", error = "不支持的文件格式" });
+                else
+                    Post(new { t = "file-extract", id, ok = true, text });
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("附件文字提取失败 name=" + name + ": " + ex.Message);
+                Post(new { t = "file-extract", id, ok = false, text = "", error = ex.Message });
+            }
+        });
+    }
+
+    void HandleSecretEncrypt(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var value = root.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        try
+        {
+            var enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(value ?? ""), null, DataProtectionScope.CurrentUser);
+            Post(new { t = "secret-encrypt", id, ok = true, value = Convert.ToBase64String(enc) });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("DPAPI 加密失败: " + ex.Message);
+            Post(new { t = "secret-encrypt", id, ok = false, error = ex.Message });
+        }
+    }
+
+    void HandleSecretDecrypt(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var value = root.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        try
+        {
+            var dec = ProtectedData.Unprotect(Convert.FromBase64String(value ?? ""), null, DataProtectionScope.CurrentUser);
+            Post(new { t = "secret-decrypt", id, ok = true, value = Encoding.UTF8.GetString(dec) });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("DPAPI 解密失败: " + ex.Message);
+            Post(new { t = "secret-decrypt", id, ok = false, error = ex.Message });
+        }
+    }
+
+    void HandleBackupExport(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var kbRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dsh", "knowledge");
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var knowledge = new Dictionary<string, object>();
+                if (Directory.Exists(kbRoot))
+                {
+                    foreach (var dir in Directory.GetDirectories(kbRoot))
+                    {
+                        var gid = Path.GetFileName(dir);
+                        var docs = new List<object>();
+                        foreach (var f in Directory.GetFiles(dir))
+                        {
+                            if (Path.GetFileName(f) == "index.json") continue;
+                            try { docs.Add(new { name = Path.GetFileName(f), content = File.ReadAllText(f, Encoding.UTF8) }); } catch { }
+                        }
+                        if (docs.Count > 0) knowledge[gid] = docs;
+                    }
+                }
+                Post(new { t = "backup-export", id, ok = true, knowledge });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("备份导出失败", ex);
+                Post(new { t = "backup-export", id, ok = false, error = ex.Message });
+            }
+        });
+    }
+
+    void HandleBackupImport(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var knowledge = root.TryGetProperty("knowledge", out var k) && k.ValueKind == JsonValueKind.Object ? k : default;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var kbRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dsh", "knowledge");
+                Directory.CreateDirectory(kbRoot);
+                int count = 0;
+                if (knowledge.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var g in knowledge.EnumerateObject())
+                    {
+                        var dir = Path.Combine(kbRoot, SanitizeFileName(g.Name));
+                        Directory.CreateDirectory(dir);
+                        if (g.Value.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var d in g.Value.EnumerateArray())
+                            {
+                                var name = d.TryGetProperty("name", out var n) ? n.GetString() : null;
+                                var content = d.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : "";
+                                if (string.IsNullOrWhiteSpace(name)) continue;
+                                File.WriteAllText(Path.Combine(dir, SanitizeFileName(name)), content ?? "", Encoding.UTF8);
+                                count++;
+                            }
+                        }
+                    }
+                }
+                // 删除索引，强制下次检索时从文件重建（导入文档先按关键词检索，向量可后续重新上传生成）
+                foreach (var dir in Directory.GetDirectories(kbRoot))
+                {
+                    try { var idx = Path.Combine(dir, "index.json"); if (File.Exists(idx)) File.Delete(idx); } catch { }
+                }
+                Post(new { t = "backup-import", id, ok = true, count });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("备份导入失败", ex);
+                Post(new { t = "backup-import", id, ok = false, error = ex.Message });
+            }
+        });
+    }
+
+    static string SanitizeFileName(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return s;
+        foreach (var c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_');
+        return s.Trim();
     }
 
     /// <summary>从前端消息里读一个字符串数组字段（如加速源列表），缺失/非数组时返回空数组。</summary>

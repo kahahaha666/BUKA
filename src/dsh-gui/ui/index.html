@@ -180,6 +180,13 @@
               <button class="bg-btn" id="ghTestMirror">测试</button>
               <span class="v" id="ghTestResult" style="flex:1 1 100%;white-space:normal;text-align:left"></span>
             </div>
+            <div class="sec-label">数据备份</div>
+            <div class="bg-row glass">
+              <button class="bg-btn" id="backupExport">导出数据</button>
+              <button class="bg-btn" id="backupImport">导入数据</button>
+              <input type="file" id="backupFile" accept=".json" style="display:none">
+              <span class="v" id="backupStatus" style="flex:1 1 100%">会话 / 分组 / 设置 / 知识库</span>
+            </div>
           </div>
           <div class="set-panel" data-panel="appearance">
             <div class="sec-label">自定义背景</div>
@@ -254,14 +261,19 @@
           <div class="set-panel" data-panel="knowledge">
             <div class="sec-label">知识库（当前分组）</div>
             <div class="bg-row glass">
-              <button class="bg-btn" id="kbUploadBtn">上传文档（txt / md）</button>
-              <input type="file" id="kbFileInput" accept=".txt,.md,.markdown" multiple style="display:none">
+              <button class="bg-btn" id="kbUploadBtn">上传文档（txt / md / pdf / docx）</button>
+              <input type="file" id="kbFileInput" accept=".txt,.md,.markdown,.pdf,.docx" multiple style="display:none">
               <span class="v" id="kbGroupName">—</span>
             </div>
             <div class="setting-row glass">
               <div class="k">语义检索（向量化）</div>
               <div class="v" id="kbEmbedText">—</div>
             </div>
+            <div class="bg-row glass">
+              <input type="text" id="kbSearchInput" placeholder="试搜当前分组的知识库…">
+              <button class="bg-btn" id="kbSearchBtn">检索</button>
+            </div>
+            <div class="kb-search-results" id="kbSearchResults"></div>
             <div class="kb-list" id="kbList">
               <div class="market-hint">上传文档后，对话时会自动检索相关片段注入上下文；启动内置 Ollama 并下载 embedding 模型可启用语义检索</div>
             </div>
