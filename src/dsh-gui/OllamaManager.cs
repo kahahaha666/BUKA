@@ -51,19 +51,6 @@ class OllamaManager : IDisposable
         throw new Exception("找不到 ollama-windows-amd64.zip 下载地址");
     }
 
-    /// <summary>Domestic (China) mirrors for a GitHub-hosted file: original + gh-proxy variants.</summary>
-    public static string[] BuildGithubMirrors(string githubUrl)
-    {
-        return new[]
-        {
-            githubUrl,
-            "https://ghfast.top/" + githubUrl,
-            "https://gh-proxy.com/" + githubUrl,
-            "https://ghproxy.net/" + githubUrl,
-            "https://mirror.ghproxy.com/" + githubUrl,
-        };
-    }
-
     public void ExtractOllama(string zipPath)
     {
         var tmp = Path.Combine(_root, "ollama-tmp");

@@ -90,6 +90,7 @@ class MessageRouter
                 case "provider-save": HandleProviderSave(root); return;
                 case "provider-discover": HandleProviderDiscover(root); return;
                 case "search": HandleSearch(root); return;
+                case "github-test": HandleGithubTest(root); return;
                 case "kb-list": HandleKbList(root); return;
                 case "kb-upload": HandleKbUpload(root); return;
                 case "kb-delete": HandleKbDelete(root); return;
@@ -303,6 +304,25 @@ class MessageRouter
         PostRaw("{\"t\":\"kb-search\",\"id\":" + JsonSerializer.Serialize(id) + ",\"items\":" + _kb.Search(groupId, query, topK) + "}");
     }
 
+    void HandleGithubTest(JsonElement root)
+    {
+        var id = root.GetProperty("id").GetString();
+        var mirrors = ReadStringArray(root, "mirrors");
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var items = await GitHubMirror.TestAsync(mirrors);
+                PostRaw("{\"t\":\"github-test\",\"id\":" + JsonSerializer.Serialize(id) + ",\"items\":" + items + "}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("GitHub 加速源测速失败: " + ex.Message);
+                Post(new { t = "github-test", id, items = "[]", error = ex.Message });
+            }
+        });
+    }
+
     void HandleOllamaStatus(JsonElement root)
     {
         var id = root.GetProperty("id").GetString();
@@ -326,13 +346,14 @@ class MessageRouter
         var id = root.GetProperty("id").GetString();
         var threads = root.TryGetProperty("threads", out var th) && th.ValueKind == JsonValueKind.Number
             ? Math.Clamp(th.GetInt32(), 1, 16) : 4;
+        var mirrors = ReadStringArray(root, "mirrors");
         _ = Task.Run(async () =>
         {
             try
             {
                 var url = await _ollama.GetDownloadUrlAsync();
-                var mirrors = OllamaManager.BuildGithubMirrors(url);
-                var task = _downloads.Start("Ollama 便携版", mirrors, _ollama.ZipPath, threads, () => _ollama.ExtractOllama(_ollama.ZipPath));
+                var urls = GitHubMirror.Build(url, mirrors);
+                var task = _downloads.Start("Ollama 便携版", urls, _ollama.ZipPath, threads, () => _ollama.ExtractOllama(_ollama.ZipPath));
                 Post(new { t = "ollama-result", id, ok = true, msg = "已加入下载队列", taskId = task.Id });
             }
             catch (Exception ex)
@@ -414,11 +435,12 @@ class MessageRouter
         var id = root.GetProperty("id").GetString();
         var fullName = root.GetProperty("fullName").GetString();
         var branch = root.TryGetProperty("branch", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() : "main";
+        var mirrors = ReadStringArray(root, "mirrors");
         _ = Task.Run(async () =>
         {
             try
             {
-                var name = await _market.InstallAsync(fullName, branch);
+                var name = await _market.InstallAsync(fullName, branch, mirrors);
                 Post(new { t = "skill-install", id, ok = true, name, dir = _market.SkillsDir });
             }
             catch (Exception ex)
@@ -453,11 +475,12 @@ class MessageRouter
         var id = root.GetProperty("id").GetString();
         var fullName = root.GetProperty("fullName").GetString();
         var branch = root.TryGetProperty("branch", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() : "main";
+        var mirrors = ReadStringArray(root, "mirrors");
         _ = Task.Run(async () =>
         {
             try
             {
-                var dir = await _market.InstallMcpAsync(fullName, branch);
+                var dir = await _market.InstallMcpAsync(fullName, branch, mirrors);
                 Post(new { t = "mcp-install", id, ok = true, dir });
             }
             catch (Exception ex)
@@ -653,5 +676,18 @@ class MessageRouter
 
         var result = await engine.RecognizeAsync(bitmap);
         return result.Text;
+    }
+
+    /// <summary>从前端消息里读一个字符串数组字段（如加速源列表），缺失/非数组时返回空数组。</summary>
+    static string[] ReadStringArray(JsonElement root, string name)
+    {
+        if (root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.Array)
+        {
+            var list = new List<string>();
+            foreach (var it in el.EnumerateArray())
+                if (it.ValueKind == JsonValueKind.String) list.Add(it.GetString());
+            return list.ToArray();
+        }
+        return Array.Empty<string>();
     }
 }

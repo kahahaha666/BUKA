@@ -195,6 +195,21 @@
               <div class="v" id="dlSummary">0 个任务</div>
               <button class="bg-btn" id="dlOpen">打开下载管理器</button>
             </div>
+            <div class="sec-label">GitHub 加速</div>
+            <div class="setting-row glass">
+              <div class="k">加速开关<span style="font-weight:400;color:var(--text-dim)">（Ollama / 技能 / MCP 等所有 GitHub 下载走加速源）</span></div>
+              <label class="opt-toggle" title="开启后所有 GitHub 文件下载优先走加速源"><input type="checkbox" id="ghToggle"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></label>
+            </div>
+            <div class="setting-row glass" style="align-items:flex-start;flex-wrap:wrap">
+              <div class="k" style="flex:1 1 100%">加速源（可多选，下载时逐个自动切换）</div>
+              <div class="gh-mirror-list" id="ghMirrorList"></div>
+            </div>
+            <div class="bg-row glass">
+              <input type="text" id="ghCustomMirror" placeholder="自定义加速前缀，如 https://ghfast.top">
+              <button class="bg-btn" id="ghAddMirror">添加</button>
+              <button class="bg-btn" id="ghTestMirror">测试</button>
+              <span class="v" id="ghTestResult" style="flex:1 1 100%;white-space:normal;text-align:left"></span>
+            </div>
           </div>
           <div class="set-panel" data-panel="appearance">
             <div class="sec-label">自定义背景</div>

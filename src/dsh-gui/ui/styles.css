@@ -322,6 +322,14 @@
   .bg-btn:hover { background: rgba(255,255,255,.17); }
   .bg-btn.primary { background: linear-gradient(120deg, rgba(79,141,255,.85), rgba(155,107,255,.85)); border-color: transparent; }
   .bg-btn.primary:hover { background: linear-gradient(120deg, rgba(79,141,255,.95), rgba(155,107,255,.95)); }
+  .gh-mirror-list { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .gh-mirror-item { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); font-size: 12.5px; color: var(--text-dim); cursor: pointer; transition: all .15s; }
+  .gh-mirror-item:hover { border-color: rgba(255,255,255,.24); color: var(--text); }
+  .gh-mirror-item input { accent-color: #4f8dff; cursor: pointer; }
+  .gh-mirror-item .gh-del { margin-left: 2px; border: none; background: transparent; color: var(--text-dim); cursor: pointer;
+    font-size: 15px; line-height: 1; padding: 0 2px; transition: color .15s; }
+  .gh-mirror-item .gh-del:hover { color: #ff9aa8; }
 
   .crop-modal { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(4,6,12,.72); }
   .crop-modal.show { display: flex; }

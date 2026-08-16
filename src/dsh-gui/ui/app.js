@@ -22,7 +22,7 @@
         else if (m.t === 'ollama-progress') { const h = progressHandlers.get(m.id); if (h) h(m.msg); }
         else if (m.t === 'dl-list') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
         else if (m.t === 'dl-update') { handleDlUpdate(m.task); }
-        else if (m.t === 'search' || m.t === 'skill-search' || m.t === 'skill-install' || m.t === 'mcp-search' || m.t === 'mcp-install' || m.t === 'provider-save' || m.t === 'provider-discover' || m.t === 'kb-list' || m.t === 'kb-upload' || m.t === 'kb-delete' || m.t === 'kb-search') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
+        else if (m.t === 'search' || m.t === 'skill-search' || m.t === 'skill-install' || m.t === 'mcp-search' || m.t === 'mcp-install' || m.t === 'provider-save' || m.t === 'provider-discover' || m.t === 'kb-list' || m.t === 'kb-upload' || m.t === 'kb-delete' || m.t === 'kb-search' || m.t === 'github-test') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.resolve(m); } }
       });
     }
     return {
@@ -873,7 +873,7 @@
     const fullName = btn.dataset.full, branch = btn.dataset.branch;
     btn.disabled = true; btn.textContent = '安装中…';
     try {
-      const m = await Backend.invoke('skill-install', { fullName, branch });
+      const m = await Backend.invoke('skill-install', { fullName, branch, mirrors: activeGhMirrors() });
       btn.disabled = false; btn.textContent = '安装';
       if (m.ok) {
         toast('已安装技能：' + m.name);
@@ -937,7 +937,7 @@
     const fullName = btn.dataset.full, branch = btn.dataset.branch;
     btn.disabled = true; btn.textContent = '下载中…';
     try {
-      const m = await Backend.invoke('mcp-install', { fullName, branch });
+      const m = await Backend.invoke('mcp-install', { fullName, branch, mirrors: activeGhMirrors() });
       btn.disabled = false; btn.textContent = '下载';
       if (m.ok) toast('MCP 已下载到：' + m.dir);
       else toast('下载失败：' + (m.error || '未知错误'));
@@ -1193,6 +1193,93 @@
   let deepThinking = false;
   let webEnabled = true;
   let ocrEngine = 'windows';
+
+  // ---- GitHub 加速（所有 GitHub 文件下载走加速源，可多选 fallback）----
+  const GH_MIRROR_PRESETS = [
+    { value: 'https://ghfast.top', label: 'ghfast.top' },
+    { value: 'https://gh-proxy.com', label: 'gh-proxy.com' },
+    { value: 'https://ghproxy.net', label: 'ghproxy.net' },
+    { value: 'https://mirror.ghproxy.com', label: 'mirror.ghproxy.com' },
+  ];
+  let ghMirrorEnabled = false;   // 开关，默认关
+  let ghMirrors = [];            // 启用的加速前缀数组
+  function activeGhMirrors() { return ghMirrorEnabled ? ghMirrors.slice() : []; }
+  function persistGh() {
+    try {
+      localStorage.setItem('dsh-gh-mirror-enabled', ghMirrorEnabled ? '1' : '0');
+      localStorage.setItem('dsh-gh-mirrors', JSON.stringify(ghMirrors));
+    } catch (e) {}
+  }
+  function ghMirrorName(v) { return (v || '').replace(/^https?:\/\//i, '').replace(/\/+$/, ''); }
+  function renderGhMirrors() {
+    const box = document.getElementById('ghMirrorList');
+    if (!box) return;
+    const presets = GH_MIRROR_PRESETS.map(p => p.value);
+    const custom = ghMirrors.filter(v => !presets.includes(v));
+    box.innerHTML = '';
+    presets.concat(custom).forEach(v => {
+      const label = document.createElement('label');
+      label.className = 'gh-mirror-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = v; cb.checked = ghMirrors.includes(v);
+      cb.addEventListener('change', () => {
+        if (cb.checked) { if (!ghMirrors.includes(v)) ghMirrors.push(v); }
+        else ghMirrors = ghMirrors.filter(x => x !== v);
+        persistGh();
+      });
+      label.appendChild(cb);
+      const span = document.createElement('span');
+      span.textContent = ghMirrorName(v);
+      label.appendChild(span);
+      if (!presets.includes(v)) {
+        const del = document.createElement('button');
+        del.className = 'gh-del'; del.textContent = '×'; del.title = '删除该加速源';
+        del.addEventListener('click', e => { e.preventDefault(); ghMirrors = ghMirrors.filter(x => x !== v); persistGh(); renderGhMirrors(); });
+        label.appendChild(del);
+      }
+      box.appendChild(label);
+    });
+  }
+  document.getElementById('ghToggle').addEventListener('change', e => {
+    ghMirrorEnabled = e.target.checked;
+    setOptToggle(e.target, ghMirrorEnabled);
+    persistGh();
+    toast(ghMirrorEnabled ? '已开启 GitHub 加速（所有 GitHub 下载走加速源）' : '已关闭 GitHub 加速（下载走直连）');
+  });
+  document.getElementById('ghAddMirror').addEventListener('click', () => {
+    const input = document.getElementById('ghCustomMirror');
+    let v = (input.value || '').trim();
+    if (!v) { toast('请输入加速前缀'); return; }
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    v = v.replace(/\/+$/, '');
+    if (ghMirrors.includes(v)) { toast('该加速源已存在'); return; }
+    ghMirrors.push(v);
+    input.value = '';
+    persistGh();
+    renderGhMirrors();
+    toast('已添加：' + ghMirrorName(v));
+  });
+  document.getElementById('ghTestMirror').addEventListener('click', async () => {
+    const presets = GH_MIRROR_PRESETS.map(p => p.value);
+    const targets = presets.concat(ghMirrors.filter(v => !presets.includes(v)));
+    if (!targets.length) { toast('没有可测试的加速源'); return; }
+    const btn = document.getElementById('ghTestMirror'), res = document.getElementById('ghTestResult');
+    btn.disabled = true; res.textContent = '测速中…';
+    try {
+      const m = await Backend.invoke('github-test', { mirrors: targets });
+      let items = [];
+      try { items = typeof m.items === 'string' ? JSON.parse(m.items) : (m.items || []); } catch (e) {}
+      if (items.length) {
+        res.innerHTML = items.map(it => {
+          const name = ghMirrorName(it.prefix);
+          const color = !it.ok ? '#ff9aa8' : (it.ms < 1500 ? '#8fe7c5' : '#ffb45c');
+          return '<span style="color:' + color + '">' + esc(name) + '：' + (it.ok ? it.ms + 'ms' : '失败') + '</span>';
+        }).join('　');
+      } else res.textContent = '无结果';
+    } catch (e) { res.textContent = '测速失败：' + e.message; }
+    btn.disabled = false;
+  });
+
   function downloadFile(name, text) {
     const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -1398,7 +1485,7 @@
   document.getElementById('ollamaInstall').addEventListener('click', () => {
     const threads = parseInt(document.getElementById('dlThreads').value, 10) || 4;
     document.getElementById('ollamaProg').textContent = '正在加入下载队列…';
-    Backend.invoke('ollama-install', { threads }).then(r => {
+    Backend.invoke('ollama-install', { threads, mirrors: activeGhMirrors() }).then(r => {
       if (r.ok) {
         document.getElementById('ollamaProg').textContent = '已加入下载队列';
         toast('已加入下载队列');
@@ -1447,6 +1534,13 @@
   setOptToggle(document.getElementById('webToggle'), webEnabled);
   document.getElementById('ocrEngine').value = ocrEngine;
   try { const t = localStorage.getItem('dsh-threads'); if (t) document.getElementById('dlThreads').value = t; } catch(e){}
+  try {
+    ghMirrorEnabled = localStorage.getItem('dsh-gh-mirror-enabled') === '1';
+    const g = localStorage.getItem('dsh-gh-mirrors');
+    if (g) { const arr = JSON.parse(g); if (Array.isArray(arr)) ghMirrors = arr.filter(v => typeof v === 'string' && v); }
+  } catch (e) {}
+  setOptToggle(document.getElementById('ghToggle'), ghMirrorEnabled);
+  renderGhMirrors();
   renderModeSelect(); renderWorkmodes(); renderSkills(); renderGroupTabs(); renderTabs(); renderMsgs(); renderHistory(''); applyCtxBar();
   document.querySelectorAll('.set-tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.set-tab').forEach(x => x.classList.toggle('active', x === t));

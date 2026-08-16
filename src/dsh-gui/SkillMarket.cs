@@ -73,7 +73,7 @@ class SkillMarket : IDisposable
     }
 
     /// <summary>下载并安装一个 skill（full_name 形如 owner/repo），返回安装的 skill 名。</summary>
-    public async Task<string> InstallAsync(string fullName, string branch)
+    public async Task<string> InstallAsync(string fullName, string branch, string[] mirrors)
     {
         if (string.IsNullOrWhiteSpace(branch)) branch = "main";
 
@@ -81,7 +81,7 @@ class SkillMarket : IDisposable
         var zipPath = Path.Combine(_cacheDir, safe + ".zip");
         var extractDir = Path.Combine(_cacheDir, safe);
 
-        await DownloadZipAsync(fullName, branch, zipPath);
+        await DownloadZipAsync(fullName, branch, zipPath, mirrors);
 
         if (Directory.Exists(extractDir)) { try { Directory.Delete(extractDir, true); } catch { } }
         ZipFile.ExtractToDirectory(zipPath, extractDir);
@@ -100,7 +100,7 @@ class SkillMarket : IDisposable
     }
 
     /// <summary>下载并解压一个 MCP 服务器仓库到 ~/.dsh/mcp-servers/&lt;repo&gt;/，返回安装路径。</summary>
-    public async Task<string> InstallMcpAsync(string fullName, string branch)
+    public async Task<string> InstallMcpAsync(string fullName, string branch, string[] mirrors)
     {
         if (string.IsNullOrWhiteSpace(branch)) branch = "main";
 
@@ -108,7 +108,7 @@ class SkillMarket : IDisposable
         var zipPath = Path.Combine(_cacheDir, safe + ".zip");
         var extractDir = Path.Combine(_cacheDir, safe);
 
-        await DownloadZipAsync(fullName, branch, zipPath);
+        await DownloadZipAsync(fullName, branch, zipPath, mirrors);
 
         if (Directory.Exists(extractDir)) { try { Directory.Delete(extractDir, true); } catch { } }
         ZipFile.ExtractToDirectory(zipPath, extractDir);
@@ -128,22 +128,25 @@ class SkillMarket : IDisposable
         return target;
     }
 
-    async Task DownloadZipAsync(string fullName, string branch, string zipPath)
+    async Task DownloadZipAsync(string fullName, string branch, string zipPath, string[] mirrors)
     {
         Exception last = null;
-        foreach (var b in new[] { branch, "main", "master" }.Distinct())
+        foreach (var b in new[] { branch, "main", "master" }.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct())
         {
-            try
+            var baseUrl = "https://codeload.github.com/" + fullName + "/zip/refs/heads/" + b;
+            foreach (var url in GitHubMirror.Build(baseUrl, mirrors))
             {
-                var url = "https://codeload.github.com/" + fullName + "/zip/refs/heads/" + b;
-                using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-                resp.EnsureSuccessStatusCode();
-                using (var fs = File.Create(zipPath))
-                using (var src = await resp.Content.ReadAsStreamAsync())
-                    await src.CopyToAsync(fs);
-                return;
+                try
+                {
+                    using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                    resp.EnsureSuccessStatusCode();
+                    using (var fs = File.Create(zipPath))
+                    using (var src = await resp.Content.ReadAsStreamAsync())
+                        await src.CopyToAsync(fs);
+                    return;
+                }
+                catch (Exception ex) { last = ex; }
             }
-            catch (Exception ex) { last = ex; }
         }
         throw new Exception("下载仓库失败: " + (last?.Message ?? "未知错误"));
     }
