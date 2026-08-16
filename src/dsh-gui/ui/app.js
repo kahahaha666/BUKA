@@ -556,8 +556,26 @@
   }
   function handleApproval(frame) {
     const f = frame.payload || {};
-    Backend.respond(frame.rpcId, { sessionId: f.sessionId, approvalId: f.approvalId, outcome: 'allowed-once' });
-    toast('已允许工具执行：' + (f.toolName || '未知工具'));
+    const conv = convBySession(f.sessionId); if (!conv) return;
+    const box = document.getElementById('chatMsgs');
+    const card = document.createElement('div'); card.className = 'msg ai';
+    const reason = f.reason ? ('<div class="approval-reason">' + esc(f.reason) + '</div>') : '';
+    card.innerHTML =
+      '<div class="md"><p><strong>🔐 需要你的授权</strong></p>' +
+      '<p>工具「' + esc(f.toolName || '未知工具') + '」请求执行。</p>' + reason +
+      '<div class="approval-actions">' +
+      '<button class="glass-btn primary" data-outcome="allowed-once">允许</button>' +
+      '<button class="glass-btn danger" data-outcome="rejected">拒绝</button>' +
+      '</div></div>';
+    card.querySelector('[data-outcome="allowed-once"]').addEventListener('click', () => {
+      Backend.respond(frame.rpcId, { sessionId: f.sessionId, approvalId: f.approvalId, outcome: 'allowed-once' });
+      card.innerHTML = '<div class="md"><p>✅ 已允许执行「' + esc(f.toolName || '') + '」</p></div>';
+    });
+    card.querySelector('[data-outcome="rejected"]').addEventListener('click', () => {
+      Backend.respond(frame.rpcId, { sessionId: f.sessionId, approvalId: f.approvalId, outcome: 'rejected' });
+      card.innerHTML = '<div class="md"><p>🚫 已拒绝。</p></div>';
+    });
+    box.appendChild(card); box.scrollTop = box.scrollHeight;
   }
   function handleQuestion(frame) {
     const f = frame.payload || {};
@@ -567,7 +585,7 @@
     let html = '<div class="md"><p><strong>需要你的选择：</strong></p>';
     (f.questions || []).forEach(q => {
       html += '<p>' + esc(q.question) + '</p>';
-      (q.options || []).forEach(o => { html += '<button class="qopt" data-qid="' + esc(q.id) + '" data-label="' + esc(o.label) + '">' + esc(o.label) + '</button>'; });
+      (q.options || []).forEach(o => { html += '<button class="glass-btn qopt" data-qid="' + esc(q.id) + '" data-label="' + esc(o.label) + '">' + esc(o.label) + '</button>'; });
     });
     html += '</div>';
     card.innerHTML = html;
