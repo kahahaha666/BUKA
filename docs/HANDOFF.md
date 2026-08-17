@@ -14,7 +14,7 @@ WebSocket 事件流，前端用 WebView2 的 postMessage 与 C# 通信。
 ## 二、文件结构（当前）
 
 ```
-E:\BUKA\
+<repo-root>\
 ├── src\dsh-gui\
 │   ├── Program.cs          入口 + 窗口装配（薄壳，~177 行）
 │   ├── MessageRouter.cs    消息路由 + OCR/更新/版本/供应商/搜索/知识库/加速（~700 行，偏大）
@@ -137,9 +137,9 @@ deepseek-official、openai、anthropic、google、google-vertex、mistral、groq
 dotnet publish src\dsh-gui\dsh-gui.csproj -c Release -r win-x64 --self-contained false -o dist
 ```
 
-- 运行：双击 `dist\dsh-gui.exe`（桌面已有快捷方式「DeepSeek Harness GUI」）
+- 运行：双击 `dist\BUKA.exe`（桌面已有快捷方式「BUKA」）
 - 前端 JS 语法检查：`node -e "new Function(require('fs').readFileSync('src/dsh-gui/ui/app.js','utf8'))"`
-- 调试截图：`dsh-gui.exe --screenshot path.png`（3.5s 后抓 WebView2）
+- 调试截图：`BUKA.exe --screenshot path.png`（3.5s 后抓 WebView2）
 - 日志：`%LocalAppData%\dsh-gui\logs\dsh-gui-YYYYMMDD.log`
 
 ## 七、关键坑

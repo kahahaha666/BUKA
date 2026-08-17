@@ -15,4 +15,4 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item $ui (Join-Path $dist 'index.html') -Force
 
 Write-Host "Build complete: $dist"
-Write-Host "Run: $dist\dsh-gui.exe"
+Write-Host "Run: $dist\BUKA.exe"

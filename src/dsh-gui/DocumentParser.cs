@@ -12,7 +12,7 @@ namespace DshGui;
 /// 文档文本提取：PDF（UglyToad.PdfPig）与 Word .docx（解压 word/document.xml 取文本）。
 /// 供知识库上传与对话附件抽取文字使用。按扩展名分发，无法识别时返回 null。
 /// </summary>
-static class DocumentParser
+public static class DocumentParser
 {
     public static bool IsSupported(string fileName)
     {

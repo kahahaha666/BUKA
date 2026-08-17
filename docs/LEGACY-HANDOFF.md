@@ -12,7 +12,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `<workspace>\dsh-gui.exe` | 桌面程序（.NET 8 WinForms + WebView2，单文件） |
+| `<workspace>\BUKA.exe` | 桌面程序（.NET 8 WinForms + WebView2，单文件） |
 | `<workspace>\index.html` | **整个界面**（单个自包含 HTML/CSS/JS） |
 | `C:\Users\<user>\.dsh\dsh-gui\` | 源码：`Program.cs`、`HarnessBackend.cs`、`dsh-gui.csproj`、`ui/index.html`、`icon.ico`、`publish/` |
 | 桌面快捷方式 | `DeepSeek Harness` → 指向 workspace 的 exe |
@@ -89,14 +89,14 @@
 ```powershell
 cd C:\Users\<user>\.dsh\dsh-gui
 dotnet publish dsh-gui.csproj -c Release -r win-x64 --self-contained false -o publish
-# 然后把 publish/dsh-gui.exe + ui/index.html 复制到 <workspace>\
+# 然后把 publish/BUKA.exe + ui/index.html 复制到 <workspace>\
 ```
 
 `HarnessBackend.cs` 会被 SDK 项目自动编译，无需改 csproj。
 
 ## 调试/验证手段
 
-- 截图：`dsh-gui.exe --screenshot <path.png>`（加载 3.5s 后抓 WebView2；注意 WinExe 下 PowerShell `&` 不等待，用 `Start-Process -Wait` 或轮询文件）。
+- 截图：`BUKA.exe --screenshot <path.png>`（加载 3.5s 后抓 WebView2；注意 WinExe 下 PowerShell `&` 不等待，用 `Start-Process -Wait` 或轮询文件）。
 - 后端就绪后可用 `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` 找到 spawn 的 `bin.js web --port <N>`，再 `Invoke-WebRequest http://127.0.0.1:<N>/api/session.list`（POST 信封）探测。
 - WebSocket 可用 `System.Net.WebSockets.ClientWebSocket` 连 `ws://127.0.0.1:<N>/api/events.mux` 验证（无 Origin 直接过信任围栏）。
 - 语法检查：`node -e "new Function(fs.readFileSync('ui/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1])"`。

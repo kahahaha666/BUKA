@@ -8,9 +8,12 @@ artifacts/
 *.user
 *.suo
 *.cache
+project.lock.json
+
+# ---- NuGet 产物（vendor 的包在 packages/ 下，需提交）----
 *.nupkg
 *.snupkg
-project.lock.json
+!packages/*.nupkg
 
 # ---- IDE / editor ----
 .vs/
@@ -19,7 +22,7 @@ project.lock.json
 *.vsidx
 *.vssscc
 
-# ---- Node (harness 依赖 npm 全局安装，不进仓库) ----
+# ---- Node ----
 node_modules/
 npm-debug.log*
 yarn-error.log*
@@ -27,12 +30,10 @@ yarn-error.log*
 # ---- Secrets / local env ----
 .env
 .env.*
-!.env.example
 *.local
 
 # ---- 打包临时产物（Node zip 等可重新下载）----
 tools/
-publish/
 
 # ---- OS cruft ----
 Thumbs.db

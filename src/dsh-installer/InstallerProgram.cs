@@ -263,8 +263,8 @@ static class InstallerProgram
             {
                 Directory.CreateDirectory(dir);
                 ExtractPayload(dir);
-                var exe = Path.Combine(dir, "dsh-gui.exe");
-                if (!File.Exists(exe)) throw new Exception("安装内容缺失 dsh-gui.exe");
+                var exe = Path.Combine(dir, "BUKA.exe");
+                if (!File.Exists(exe)) throw new Exception("安装内容缺失 BUKA.exe");
 
                 if (desktopIcon) CreateShortcut(exe, DesktopPath(APP_NAME + ".lnk"));
                 if (startMenu) CreateShortcut(exe, StartMenuPath(APP_NAME + ".lnk"));

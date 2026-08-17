@@ -1,6 +1,6 @@
 ; BUKA 安装包脚本（Inno Setup 6）
-; 编译：ISCC.exe /DAppArch=x64 /DPublishDir=E:\BUKA\publish\win-x64 scripts\setup.iss
-;       ISCC.exe /DAppArch=arm64 /DPublishDir=E:\BUKA\publish\win-arm64 scripts\setup.iss
+; 编译：ISCC.exe /DAppArch=x64 /DPublishDir=<repo-root>\publish\win-x64 scripts\setup.iss
+;       ISCC.exe /DAppArch=arm64 /DPublishDir=<repo-root>\publish\win-arm64 scripts\setup.iss
 
 #ifndef AppArch
   #define AppArch "x64"
@@ -12,7 +12,7 @@
 #define MyAppName "BUKA"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "BUKA"
-#define MyAppExeName "dsh-gui.exe"
+#define MyAppExeName "BUKA.exe"
 
 [Setup]
 AppId={{8B9E5A1D-4C2F-4B7A-9E3D-1A2B3C4D5E6F}

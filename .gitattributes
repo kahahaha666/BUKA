@@ -14,3 +14,4 @@
 *.ico     binary
 *.png     binary
 *.exe     binary
+*.nupkg   binary

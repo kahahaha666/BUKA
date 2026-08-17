@@ -9,7 +9,7 @@ $version = '1.0.0'
 foreach ($rid in @('win-x64', 'win-arm64')) {
     $arch    = if ($rid -eq 'win-x64') { 'x64' } else { 'arm64' }
     $pubDir  = Join-Path $outRoot $rid
-    if (-not (Test-Path (Join-Path $pubDir 'dsh-gui.exe'))) { throw "missing $pubDir (run package.ps1 first)" }
+    if (-not (Test-Path (Join-Path $pubDir 'BUKA.exe'))) { throw "missing $pubDir (run package.ps1 first)" }
 
     # 1. payload.zip = publish 目录直接内容
     $payloadZip = Join-Path $outRoot "payload-$rid.zip"

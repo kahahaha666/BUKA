@@ -301,7 +301,7 @@
     const st = document.getElementById('backupStatus');
     try {
       const data = JSON.parse(await f.text());
-      if (!data || data.app !== 'dsh-gui') { toast('不是有效的 BUKA 备份文件'); return; }
+      if (!data || data.app !== 'BUKA') { toast('不是有效的 BUKA 备份文件'); return; }
       st.textContent = '导入中…';
       if (data.localStorage) restoreLocalStorage(data.localStorage);
       if (data.knowledge) {

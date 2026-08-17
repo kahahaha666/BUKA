@@ -1,7 +1,7 @@
 # BUKA - AI 编码助手
 
 > 一个 Codex 风格的 **AI 编码桌面客户端**（液态玻璃 UI）。
-> 将多种AI模型整合到一个能点的桌面应用，让 AI 编码 Agent 在这个界面里跑。
+> 将多种 AI 模型整合到一个能点的桌面应用，让 AI 编码 Agent 在这个界面里跑。
 
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?logo=windows)](https://www.microsoft.com/windows)
@@ -9,7 +9,7 @@
 
 ## 这是什么
 
-BUKA是一个AI编码助手桌面客户端。本项目将多种AI模型整合成带图形界面的桌面程序：
+BUKA 是一个 AI 编码助手桌面客户端。本项目将多种 AI 模型整合成带图形界面的桌面程序：
 
 - **后端已接通**：程序自己 spawn 一个 `dsh web`，通过 C# 代理 RPC + WebSocket 事件流给前端，实现真 streaming、工具卡片、会话/技能/模型/预设全打通。
 - **内置 OCR**：`Windows.Media.Ocr`（zh-Hans 优先），图片转文字，无需额外模型。
@@ -32,6 +32,13 @@ BUKA是一个AI编码助手桌面客户端。本项目将多种AI模型整合成
 - 更新 harness（`npm install -g @deepseek-ai/dsh@latest`）+ 版本显示
 - 无边框窗口：拖动缩放、置顶、双击标题栏最大化、自定义背景（含裁切）、折射玻璃
 
+## 界面预览
+
+<div align="center">
+  <img src="docs/images/BUKA-1.png" width="400" alt="BUKA 界面截图 1" />
+  <img src="docs/images/BUKA-2.png" width="400" alt="BUKA 界面截图 2" />
+</div>
+
 ## 技术栈
 
 | 层 | 技术 |
@@ -46,58 +53,103 @@ BUKA是一个AI编码助手桌面客户端。本项目将多种AI模型整合成
 
 ```
 .
+├── .github/
+│   └── workflows/build.yml       # GitHub Actions CI（restore + build）
 ├── src/
-│   └── dsh-gui/            # C# 源码（WinForms + WebView2 后端桥）
-│       ├── Program.cs       #   窗口 + WebView2 装配（薄壳）
-│       ├── MessageRouter.cs #   前端消息路由到各后端能力
-│       ├── HarnessBackend.cs#   spawn `dsh web` 并代理 RPC + WS 事件流
-│       ├── OllamaManager.cs #   内置 Ollama（独立目录/端口/下载/拉模型/embedding）
-│       ├── DownloadManager.cs#  多任务下载模块
-│       ├── SkillMarket.cs   #   skill/MCP 市场（GitHub 搜索/下载/安装）
-│       ├── GitHubMirror.cs  #   GitHub 加速镜像（统一模块 + 测速）
-│       ├── WebSearch.cs     #   9 引擎网络搜索
-│       ├── KnowledgeBase.cs #   本地知识库（向量语义 + 关键词）
-│       ├── DocumentParser.cs#   PDF / Word 文本提取
-│       ├── Log.cs / NativeMethods.cs
-│       ├── dsh-gui.csproj
-│       ├── icon.ico
-│       └── ui/  index.html + styles.css + app.js
+│   ├── dsh-gui/                  # 主程序（WinForms + WebView2 后端桥）
+│   │   ├── Program.cs            #   窗口 + WebView2 装配（薄壳）
+│   │   ├── MessageRouter.cs      #   消息路由（OCR/更新/版本/供应商）
+│   │   ├── MessageRouter.Ollama.cs    #   内置 Ollama 相关消息
+│   │   ├── MessageRouter.Platform.cs  #   平台/更新/进程相关消息
+│   │   ├── MessageRouter.Search.cs    #   搜索/加密/备份相关消息
+│   │   ├── HarnessBackend.cs     #   spawn `dsh web` + RPC/WS 代理
+│   │   ├── OllamaManager.cs      #   内置 Ollama（独立目录/端口/下载/拉模型/embedding）
+│   │   ├── DownloadManager.cs    #   多任务下载模块
+│   │   ├── SkillMarket.cs        #   skill/MCP 市场（GitHub 搜索/下载/安装）
+│   │   ├── GitHubMirror.cs       #   GitHub 加速镜像（统一模块 + 测速）
+│   │   ├── WebSearch.cs          #   9 引擎网络搜索
+│   │   ├── KnowledgeBase.cs      #   本地知识库（向量语义 + 关键词）
+│   │   ├── DocumentParser.cs     #   PDF / Word 文本提取
+│   │   ├── Log.cs / NativeMethods.cs
+│   │   ├── dsh-gui.csproj
+│   │   ├── icon.ico
+│   │   └── ui/  index.html + styles.css + app.js + app-settings.js
+│   └── dsh-installer/            # 自研安装器（WebView2 液态玻璃 UI）
+│       ├── InstallerProgram.cs
+│       ├── dsh-installer.csproj
+│       └── ui/  index.html + styles.css + installer.js
 ├── scripts/
-│   ├── build.ps1            # 一键构建（发布到 dist/）
-│   └── make_icon.ps1        # 从图片生成图标（白底 → 透明 → .ico）
+│   ├── build.ps1                 # 一键构建（发布到 dist/）
+│   ├── package.ps1               # 自包含打包（x64/arm64 + node + harness + 便携 zip）
+│   ├── build-installer.ps1       # 生成单文件安装包
+│   ├── setup.iss                 # Inno Setup 安装包脚本
+│   └── make_icon.ps1             # 从图片生成图标（白底 → 透明 → .ico）
+├── packages/                     # vendor 的第三方 NuGet 包（见 packages/README.md）
+├── tests/
+│   └── DshGui.Tests/             # xunit 单元测试（DocumentParser 等）
 ├── docs/
-│   ├── HANDOFF.md           # 交接文档（架构 / 协议 / 坑，给接续开发的 agent）
-│   └── LEGACY-HANDOFF.md    # 早期交接文档（已过时，仅供考古）
-├── dist/                    # 构建产物（gitignore，构建后生成）
+│   ├── HANDOFF.md                # 交接文档（架构 / 协议 / 坑）
+│   └── LEGACY-HANDOFF.md         # 早期交接文档（已过时，仅供考古）
+├── BUKA.sln                      # 解决方案
+├── NuGet.config                  # 本地包源 + nuget.org
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── SECURITY.md
 ├── README.md
 └── LICENSE
 ```
 
 ## 构建 / 运行
 
-依赖：系统需已安装 **.NET 8 运行时** 与 **WebView2 Runtime**（Win10/11 一般自带）。
+依赖：**Windows 10/11** + **.NET 8 SDK** + **WebView2 Runtime**（系统一般自带）。
 
 ```powershell
-# 一键构建（发布到 dist/，exe 与 index.html 同目录）
+# 一键构建（发布到 dist/，exe 与前端文件同目录）
 .\scripts\build.ps1
 
-# 或手动：
+# 或通过解决方案构建：
+dotnet restore BUKA.sln
+dotnet build BUKA.sln -c Release
+
+# 或手动发布：
 dotnet publish src/dsh-gui/dsh-gui.csproj -c Release -r win-x64 --self-contained false -o dist
 ```
 
-运行：双击 `dist\dsh-gui.exe`。
+运行：双击 `dist\BUKA.exe`。
+
+### 第三方依赖（PdfPig）
+
+PDF 解析用的 `UglyToad.PdfPig` 是自定义构建（`1.7.0-custom-5`），未发布到 nuget.org。
+已将其 5 个 nupkg vendor 到 `packages/`，并由根目录 `NuGet.config` 指向本地源，
+因此 `dotnet restore` 可直接还原，无需私有源或账号。详见 [`packages/README.md`](./packages/README.md)。
+
+### 打包发布（自包含 + 安装包）
+
+```powershell
+# 1) 准备 Node 便携 zip（该目录被 gitignore，需自行下载）
+#    下载 node-v24.16.0-win-x64.zip 与 node-v24.16.0-win-arm64.zip，放到 tools\node\
+
+# 2) 自包含发布 + 便携 zip（输出 publish\win-x64、win-arm64）
+.\scripts\package.ps1
+
+# 3a) 生成单文件安装包（尾部追加 payload）
+.\scripts\build-installer.ps1
+
+# 3b) 或生成传统 Inno Setup 安装包（需 Inno Setup 6）
+ISCC.exe /DAppArch=x64 /DPublishDir=<repo-root>\publish\win-x64 scripts\setup.iss
+```
 
 ### 前端语法检查（不用开软件）
 
 ```powershell
-node -e "new Function(require('fs').readFileSync('src/dsh-gui/ui/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1])"
+node -e "['app.js','app-settings.js'].forEach(f=>new Function(require('fs').readFileSync('src/dsh-gui/ui/'+f,'utf8')))"
 ```
 
 ### 调试截图
 
 ```powershell
 # 启动 3.5s 后抓取 WebView2 内容（WinExe 下用 Start-Process -Wait 或轮询文件）
-dsh-gui.exe --screenshot path.png
+BUKA.exe --screenshot path.png
 ```
 
 ## 架构（核心）
@@ -113,7 +165,7 @@ dsh-gui.exe --screenshot path.png
 ## 路线图
 
 1. 视觉读图：内置 Ollama 视觉模型（llama3.2-vision / qwen2.5vl）接图片 + 提示词，真正理解图片
-2. 知识库进阶：PDF / Word 文档解析、更智能的分块排序（当前 txt/md + 向量/关键词检索）
+2. 知识库进阶：更智能的分块排序（当前分块固定、余弦 + 关键词融合）
 3. Skill / MCP 市场：接入魔搭（ModelScope）等国内源（当前仅 GitHub）
 4. 模型拉取（`ollama pull`）做成可暂停 / 取消的下载任务
 5. MCP 一键配置并启动（受 dsh 版本限制）
@@ -122,7 +174,7 @@ dsh-gui.exe --screenshot path.png
 
 ## 致谢
 
-本项目基于 **.NET 8** 与 **Microsoft WebView2** 构建。后续计划引入并致谢的开源项目：**Ollama**、**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
+本项目基于 **.NET 8** 与 **Microsoft WebView2** 构建。PDF 解析使用 **UglyToad.PdfPig**。后续计划引入并致谢的开源项目：**Ollama**、**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
 
 ## License
 
