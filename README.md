@@ -174,7 +174,15 @@ BUKA.exe --screenshot path.png
 
 ## 致谢
 
-本项目基于 **.NET 8** 与 **Microsoft WebView2** 构建。PDF 解析使用 **UglyToad.PdfPig**。后续计划引入并致谢的开源项目：**Ollama**、**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
+本项目基于 **.NET 8** 与 **Microsoft WebView2** 构建，离不开以下开源项目与组件（完整许可证见 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md)）：
+
+- **DeepSeek harness（`@deepseek-ai/dsh`）**：后端核心，程序 spawn `dsh web` 提供 AI 能力。
+- **Ollama**：内置本地模型运行时（独立端口 `11435`），支持拉取模型 / embedding。
+- **UglyToad.PdfPig**：PDF 文本解析。
+- **Node.js**：运行 harness 的 JavaScript 运行时（打包时随程序一起分发）。
+- **Microsoft WebView2 / .NET 8**：窗口与 UI 承载。
+
+后续计划引入并致谢的开源项目：**PaddleOCR / MiniCPM-V**、**ModelScope（魔搭）**、**SearXNG**、**RAGFlow / Dify**、**MCP Registry**。
 
 ## License
 
